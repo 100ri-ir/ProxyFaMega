@@ -3,7 +3,7 @@
     "message": "ProxyFaMega — Proxy Manager"
   },
   "extDescription": {
-    "message": "iOS-style browser proxy manager; Persian & English, 8 color themes, auto dark mode, smart auto-switch and pro backup."
+    "message": "Browser proxy manager; Persian & English, 8 professional themes, auto dark mode, per-site exceptions (direct or another profile), smart auto-switch and pro backup."
   },
   "cmdNext": {
     "message": "Activate next profile"

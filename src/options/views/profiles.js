@@ -137,7 +137,7 @@ function openProfileEditor(profile) {
 
   var colorRow = UI.el('div', { class: 'color-swatches' });
   GRADIENTS.forEach(function (g) {
-    var sw = UI.el('button', { class: 'swatch' + (draft.color === g.id ? ' on' : ''), style: { background: 'linear-gradient(135deg,' + g.colors[0] + ',' + g.colors[1] + ')' }, title: g.id });
+    var sw = UI.el('button', { class: 'swatch' + (draft.color === g.id ? ' on' : ''), style: { background: g.colors[0] }, title: g.id });
     sw.onclick = function () {
       draft.color = g.id;
       colorRow.querySelectorAll('.swatch').forEach(function (x) { x.classList.remove('on'); });

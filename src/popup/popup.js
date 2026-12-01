@@ -3,6 +3,7 @@
 
 (function () {
   var S = null;
+  var TAB = null; /* { url, host } of the active tab, when readable */
   var $ = function (id) { return document.getElementById(id); };
 
   function sendMsg(msg) {
@@ -30,6 +31,10 @@
       ban: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5.6 5.6l12.8 12.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
       pc: '<rect x="3" y="4" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 21h8M12 17.5V21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
       shuffle: '<path d="M3 7h4l4 5 4-5h4M3 17h4l2.5-3.1M14.5 13.4 17 17h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+      globe: '<circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.7 2.5 4 5.9 4 9.2s-1.3 6.7-4 9.2c-2.7-2.5-4-5.9-4-9.2s1.3-6.7 4-9.2z"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      x: '<path d="M18 6 6 18M6 6l12 12"/>',
+      alert: '<path d="M12 3 2.5 20h19z"/><path d="M12 9.5v5M12 17.6v.4"/>',
     };
     return '<svg width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">' + (paths[name] || '') + '</svg>';
   }
@@ -37,10 +42,15 @@
   function renderHero() {
     var info = effectiveInfo(S, function (fa, en) { return i18n.tLang(fa, en); });
     var el = $('heroCard');
+
+    var tile = info.profile
+      ? '<span class="hero-icon" style="background:' + gradCss(info.profile.color) + '">' + escapeHtml(info.icon || '🌐') + '</span>'
+      : '<span class="hero-icon mode-icon">' + iconSvg(info.svg || 'alert', 19) + '</span>';
+
     el.innerHTML =
-      '<div class="hero-icon">' + info.icon + '</div>' +
+      tile +
       '<div class="hero-body">' +
-        '<div class="hero-label">' + i18n.t('popup.current') + '</div>' +
+        '<div class="hero-label">' + escapeHtml(i18n.t('popup.current')) + '</div>' +
         '<div class="hero-name">' + escapeHtml(info.label) + '</div>' +
         '<div class="hero-sub">' + escapeHtml(info.sub || '') + '</div>' +
       '</div>' +
@@ -58,10 +68,103 @@
     modes.forEach(function (m) {
       var b = document.createElement('button');
       b.className = (S.applied && S.mode === m.id) ? 'on' : '';
-      b.innerHTML = iconSvg(m.icon, 14) + '<span>' + i18n.t(m.key) + '</span>';
+      b.innerHTML = iconSvg(m.icon, 13) + '<span>' + i18n.t(m.key) + '</span>';
       b.onclick = function () { switchTo(m.id); };
       seg.appendChild(b);
     });
+  }
+
+  /* ---------------- this-site card (quick per-site exception) ---------------- */
+  function renderSiteCard() {
+    var card = $('siteCard');
+    if (!TAB || !TAB.host || !S.profiles.length) { card.hidden = true; card.innerHTML = ''; return; }
+    card.hidden = false;
+
+    var d = decideForUrl(S, TAB.url, TAB.host);
+    var prof = d.action !== 'direct' ? findProfile(S, d.action) : null;
+    var routeLabel = prof ? (prof.icon + ' ' + prof.name) : i18n.t('mode.direct');
+
+    /* an exception already covering this host? */
+    var existing = (S.exceptions && S.exceptions.rules || []).filter(function (r) {
+      return r.enabled && r.type === 'domain' && (r.pattern === TAB.host || r.pattern === '*.' + TAB.host || r.pattern === TAB.rootHost || r.pattern === '*.' + TAB.rootHost);
+    })[0];
+
+    var sel = document.createElement('select');
+    sel.className = 'select site-sel';
+    sel.appendChild(new Option(i18n.t('auto.direct'), 'direct', true, true));
+    S.profiles.forEach(function (p) {
+      sel.appendChild(new Option(p.icon + ' ' + p.name, p.id, false, p.id === (existing && existing.action)));
+    });
+    if (existing && existing.action !== 'direct') sel.value = existing.action;
+
+    var addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary btn-xs site-btn';
+    addBtn.innerHTML = iconSvg('plus', 12) + '<span></span>';
+    addBtn.querySelector('span').textContent = i18n.t('popup.excAdd');
+
+    function doSave() {
+      var pattern = '*.' + TAB.rootHost;
+      sendMsg({ type: 'update-state', mutator: { addException: { pattern: pattern, action: sel.value } } }).then(function (res) {
+        if (res && res.ok && res.state) {
+          S = res.state;
+          UI_renderAll();
+          toast(i18n.t('popup.excSaved'));
+        }
+      });
+    }
+    addBtn.onclick = doSave;
+
+    var rmBtn = null;
+    if (existing) {
+      rmBtn = document.createElement('button');
+      rmBtn.className = 'btn-icon danger';
+      rmBtn.title = i18n.t('profiles.delete');
+      rmBtn.innerHTML = iconSvg('x', 12);
+      rmBtn.onclick = function () {
+        sendMsg({ type: 'update-state', mutator: { removeExceptionId: existing.id } }).then(function (res) {
+          if (res && res.ok && res.state) {
+            S = res.state;
+            UI_renderAll();
+            toast(i18n.t('popup.excRemoved'));
+          }
+        });
+      };
+    }
+
+    card.innerHTML = '';
+    var head = document.createElement('div');
+    head.className = 'site-head';
+    head.innerHTML =
+      '<span class="site-globe">' + iconSvg('globe', 13) + '</span>' +
+      '<span class="site-label">' + escapeHtml(i18n.t('popup.thisSite')) + '</span>' +
+      '<span class="site-host mono" title="' + escapeHtml(TAB.host) + '">' + escapeHtml(TAB.host) + '</span>' +
+      (existing ? '<span class="chip chip-ok site-chip">' + escapeHtml(i18n.t('popup.excActive')) + '</span>' : '') +
+      '<span class="chip site-chip route-chip">' + escapeHtml(routeLabel) + '</span>';
+    card.appendChild(head);
+
+    var row = document.createElement('div');
+    row.className = 'site-row';
+    row.appendChild(sel);
+    row.appendChild(addBtn);
+    if (rmBtn) row.appendChild(rmBtn);
+    card.appendChild(row);
+
+    var hint = document.createElement('div');
+    hint.className = 'site-hint';
+    hint.textContent = i18n.t('popup.excHint');
+    card.appendChild(hint);
+  }
+
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.className = 'pop-toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add('show'); }, 10);
+    setTimeout(function () {
+      t.classList.remove('show');
+      setTimeout(function () { t.remove(); }, 300);
+    }, 2200);
   }
 
   function renderList(filter) {
@@ -82,31 +185,33 @@
       var on = S.applied && S.mode === 'profile' && S.currentProfileId === p.id;
       var d = document.createElement('div');
       d.className = 'pitem' + (on ? ' on' : '');
-      d.style.animationDelay = Math.min(i * 35, 280) + 'ms';
       d.innerHTML =
         '<span class="avatar" style="background:' + gradCss(p.color) + '">' + (p.icon || '🌐') + '</span>' +
         '<div class="p-info">' +
           '<div class="p-name">' + escapeHtml(p.name) + ' <span class="chip">' + escapeHtml(protoById(p.protocol).id.toUpperCase()) + '</span></div>' +
           '<div class="p-addr">' + escapeHtml(p.host) + ':' + p.port + '</div>' +
         '</div>' +
-        (on ? '<span class="p-check">' + iconSvg('check', 14) + '</span>' : '');
+        (on ? '<span class="p-check">' + iconSvg('check', 12) + '</span>' : '');
       d.onclick = function () { switchTo('profile', p.id); };
       list.appendChild(d);
     });
   }
 
-  function renderAll() {
+  function UI_renderAll() {
     document.documentElement.dir = i18n.lang() === 'fa' ? 'rtl' : 'ltr';
     renderHero();
     renderModes();
+    renderSiteCard();
     renderList($('searchInput') ? $('searchInput').value : '');
     $('searchWrap').hidden = S.profiles.length <= 6;
-    $('btnOptions').innerHTML = iconSvg('gear', 17);
+    $('btnOptions').innerHTML = iconSvg('gear', 16);
     $('btnOptions').title = i18n.t('popup.settings');
-    $('btnTest').innerHTML = iconSvg('zap', 14) + ' ' + i18n.t('popup.test');
+    $('btnTest').innerHTML = iconSvg('zap', 12) + ' ' + i18n.t('popup.test');
     $('popVer').textContent = 'v' + PFM.VERSION;
     $('searchInput').placeholder = i18n.t('popup.search');
   }
+  /* backwards-compatible name used elsewhere */
+  var renderAll = UI_renderAll;
 
   function switchTo(mode, profileId) {
     sendMsg({ type: 'switch', mode: mode, profileId: profileId }).then(function (res) {
@@ -115,6 +220,24 @@
         renderAll();
       }
     });
+  }
+
+  /* ---------------- active tab (activeTab permission) ---------------- */
+  function loadActiveTab() {
+    try {
+      if (!chrome.tabs || !chrome.tabs.query) return;
+      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+        if (chrome.runtime.lastError || !tabs || !tabs.length) return;
+        var t = tabs[0];
+        if (!t || !t.url) return;
+        var host = '';
+        try { host = new URL(t.url).hostname; } catch (e) { return; }
+        if (!host || host.indexOf('.') === -1) return; /* internal / IP-less pages */
+        var rootHost = host.indexOf('www.') === 0 ? host.slice(4) : host;
+        TAB = { url: t.url, host: host, rootHost: rootHost };
+        if (S) renderSiteCard();
+      });
+    } catch (e) { /* no tabs access (demo etc.) */ }
   }
 
   /* ---------- latency test ---------- */
@@ -146,6 +269,7 @@
       i18n.setLang(S.settings.lang);
       applyUiTheme(S);
       renderAll();
+      loadActiveTab();
     });
 
     $('btnOptions').onclick = function () {

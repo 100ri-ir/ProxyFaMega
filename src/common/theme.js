@@ -30,8 +30,10 @@ function applyUiTheme(state) {
   s.setProperty('--a1-soft', hexToRgba(theme.colors[0], 0.12));
   s.setProperty('--a1-mid', hexToRgba(theme.colors[0], 0.28));
   s.setProperty('--a2-soft', hexToRgba(theme.colors[1], 0.14));
-  s.setProperty('--grad', 'linear-gradient(135deg, ' + theme.colors[0] + ' 0%, ' + theme.colors[1] + ' 52%, ' + theme.colors[2] + ' 100%)');
-  s.setProperty('--grad-soft', 'linear-gradient(135deg, ' + hexToRgba(theme.colors[0], 0.14) + ', ' + hexToRgba(theme.colors[2], 0.14) + ')');
+  /* flat accent (kept as --grad for compatibility); --a1-dark = pressed shade */
+  s.setProperty('--grad', theme.colors[0]);
+  s.setProperty('--a1-dark', theme.colors[2] || theme.colors[0]);
+  s.setProperty('--grad-soft', hexToRgba(theme.colors[0], 0.10));
   s.setProperty('--bg', pal.bg);
   s.setProperty('--surface', pal.surface);
   s.setProperty('--surface2', pal.surface2);
@@ -50,7 +52,7 @@ function applyUiTheme(state) {
       vars: {
         '--a1': theme.colors[0], '--a2': theme.colors[1], '--a3': theme.colors[2],
         '--bg': pal.bg, '--surface': pal.surface, '--surface2': pal.surface2,
-        '--text': pal.text, '--muted': pal.muted, '--border': pal.border,
+        '--text': pal.text, '--muted': pal.muted, '--border': pal.border, '--a1-dark': theme.colors[2] || theme.colors[0],
       },
     }));
   } catch (e) { /* ignore */ }

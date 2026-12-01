@@ -50,6 +50,18 @@
           if (dp.lang) s.settings.lang = dp.lang;
           if (dp.theme) s.settings.themeId = dp.theme;
           if (dp.mode === 'dark' || dp.mode === 'light') s.settings.appearance = dp.mode;
+          /* demo looks like a real setup: Hiddify active + sample exceptions/rules */
+          s.applied = true;
+          s.mode = 'profile';
+          s.currentProfileId = 'hiddify';
+          s.exceptions.rules = [
+            { id: 'demo-x1', type: 'domain', pattern: '*.ir', action: 'direct', enabled: true },
+            { id: 'demo-x2', type: 'domain', pattern: '*.youtube.com', action: 'tor', enabled: true },
+          ];
+          s.autoSwitch.rules = [
+            { id: 'demo-r1', type: 'domain', pattern: '*.google.com', action: 'hiddify', enabled: true },
+            { id: 'demo-r2', type: 'domain', pattern: '*.aparat.com', action: 'direct', enabled: true },
+          ];
           mem[PFM_KEY] = s;
         }
       }
@@ -105,6 +117,20 @@
             if (msg.profileId) s.currentProfileId = msg.profileId;
             s.rev = (s.rev || 0) + 1;
             resolve({ ok: true, state: s });
+          } else if (msg.type === 'update-state') {
+            var s2 = seed();
+            var m = msg.mutator || {};
+            if (!s2.exceptions) s2.exceptions = { enabled: true, rules: [] };
+            if (m.addException) {
+              s2.exceptions.rules = s2.exceptions.rules.filter(function (r) { return r.pattern !== m.addException.pattern; });
+              s2.exceptions.rules.unshift({ id: 'rx' + Date.now().toString(36), type: 'domain', pattern: m.addException.pattern, action: m.addException.action || 'direct', enabled: true });
+              s2.exceptions.enabled = true;
+            }
+            if (m.removeExceptionId) s2.exceptions.rules = s2.exceptions.rules.filter(function (r) { return r.id !== m.removeExceptionId; });
+            s2.rev = (s2.rev || 0) + 1;
+            mem[PFM_KEY] = s2;
+            setTimeout(fire, 0);
+            resolve({ ok: true, state: JSON.parse(JSON.stringify(s2)) });
           } else if (msg.type === 'test-latency') {
             var t0 = Date.now();
             fetch('https://www.gstatic.com/generate_204?x=' + Date.now(), { cache: 'no-store' })
@@ -137,6 +163,16 @@
         local: area(),
         sync: area(),
         onChanged: { addListener: function (fn) { changeListeners.push(fn); }, removeListener: noop },
+      },
+      /* demo: pretend the active tab is a website, so the popup's
+         "this site" card renders in preview mode */
+      tabs: {
+        query: function (q, cb) {
+          var res = [{ url: 'https://www.youtube.com/watch?v=demo', title: 'Demo' }];
+          var p = Promise.resolve(res);
+          if (cb) p.then(cb);
+          return p;
+        },
       },
       action: { setBadgeText: noop, setBadgeBackgroundColor: noop, setTitle: noop },
       browserAction: { setBadgeText: noop, setBadgeBackgroundColor: noop, setTitle: noop },

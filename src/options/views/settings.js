@@ -23,10 +23,10 @@ VIEWS.settings = {
       ]);
     }
 
-    /* iOS-style grouped-list section header */
-    function secHead(iconName, title, grad, chipText) {
+    /* section header (compact) */
+    function secHead(iconName, title, _grad, chipText) {
       return UI.el('div', { class: 'sec-head' }, [
-        UI.el('span', { class: 's-ico', style: { background: gradCss(grad) }, html: UI.icon(iconName, 14) }),
+        UI.el('span', { class: 's-ico', html: UI.icon(iconName, 15) }),
         UI.el('span', { text: title }),
         chipText ? UI.el('span', { class: 'chip s-chip', text: chipText }) : null,
       ]);
@@ -113,7 +113,7 @@ VIEWS.settings = {
     var gallery = themeCard.querySelector('.theme-gallery');
     THEMES.forEach(function (th) {
       var c = UI.el('button', { class: 'theme-card' + (s.themeId === th.id ? ' on' : '') }, [
-        UI.el('div', { class: 't-grad', style: { background: 'linear-gradient(135deg,' + th.colors[0] + ',' + th.colors[1] + ',' + th.colors[2] + ')' } }),
+        UI.el('div', { class: 't-grad', style: { background: th.colors[0] } }),
         UI.el('div', { class: 't-name', text: i18n.lang() === 'fa' ? th.fa : th.en }),
         UI.el('span', { class: 't-check', html: UI.icon('check', 12) }),
       ]);

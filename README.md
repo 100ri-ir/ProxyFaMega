@@ -4,7 +4,7 @@
 
 **ProxyFaMega** — مدیریت پروفایل‌های پروکسی مرورگر | Persian-first bilingual proxy profile manager
 
-![version](https://img.shields.io/badge/version-2.2.0-8B5CF6) ![license](https://img.shields.io/badge/license-MIT-22C55E) ![browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-3B82F6) ![CI](https://github.com/100ri-ir/ProxyFaMega/actions/workflows/ci.yml/badge.svg) ![telemetry](https://img.shields.io/badge/telemetry-none-0F766E)
+![version](https://img.shields.io/badge/version-2.3.0-2563EB) ![license](https://img.shields.io/badge/license-MIT-22C55E) ![browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-3B82F6) ![CI](https://github.com/100ri-ir/ProxyFaMega/actions/workflows/ci.yml/badge.svg) ![telemetry](https://img.shields.io/badge/telemetry-none-0F766E)
 
 **فارسی** · [English ↓](#english)
 
@@ -16,8 +16,10 @@
 
 ## فارسی
 
-**ProxyFaMega** یک مدیر پروفایل پروکسی برای مرورگر است: فارسی‌محور و راست‌به‌چپ، دوزبانه (فارسی/انگلیسی)، با رابط کاربری جمع‌وجور به سبک iOS — و بدون هیچ جمع‌آوری داده. جایگزینی ساده‌تر و سریع‌تر برای SwitchyOmega / ZeroOmega که با پروفایل‌های آمادهٔ Hiddify، v2rayN، NekoBox، Happ، Clash، Tor، Psiphon و… کار می‌کند و ترافیک را به کلاینت محلی شما می‌فرستد.
+**ProxyFaMega** یک مدیر پروفایل پروکسی برای مرورگر است: فارسی‌محور و راست‌به‌چپ، دوزبانه (فارسی/انگلیسی)، با رابط کاربری جمع‌وجور و حرفه‌ای — و بدون هیچ جمع‌آوری داده. جایگزینی ساده‌تر و سریع‌تر برای SwitchyOmega / ZeroOmega که با پروفایل‌های آمادهٔ Hiddify، v2rayN، NekoBox، Happ، Clash، Tor، Psiphon و… کار می‌کند و ترافیک را به کلاینت محلی شما می‌فرستد.
 
+> **v2.3.0 — استثنای هر سایت:** مهم‌ترین قابلیت خواسته‌شده اضافه شد! حالا وقتی یک پروفایل ثابت (مثلاً Hiddify) فعال است، می‌توانید برای هر سایت خاص استثنا بگذارید: مستقیم باز شود یا از پروفایل دیگری (مثلاً youtube.com با Tor و سایت‌های ایرانی مستقیم). استثناها در هر دو حالت «پروفایل» و «سوییچ خودکار» و با اولویت بالاتر از قوانین اعمال می‌شوند — و از پاپ‌آپ هم با یک کلیک برای سایت فعلی قابل افزودن‌اند. ظاهر برنامه هم کامل بازطراحی شد: تخت، جمع‌وجور و حرفه‌ای؛ برای هر مرورگر هم زیپ جدا در Releases هست.
+>
 > **v2.2.0 — پروفایل Firefox برگشت:** پروفایل همیشگی «Firefox» (SOCKS5 `127.0.0.1:10810`) دوباره در فهرست آماده است — یک پروفایل معمولی بدون هیچ ماژول VPN؛ هر کلاینت محلی که روی پورت 10810 گوش بدهد، مرورگر را از آن عبور می‌دهد.
 >
 > **v2.1.0 — نسخهٔ نهایی بدون VPN:** ماژول 100riVPN که در 2.0.x وجود داشت به‌طور کامل حذف شد؛ ProxyFaMega حالا یک ابزار تک‌منظورهٔ مدیریت پروکسی است. توکن‌های قدیمی در اولین اجرا خودکار پاک می‌شوند و بکاپ‌های قدیمی بدون خطا باز می‌شوند (بخش VPN نادیده گرفته می‌شود). جزئیات: [CHANGELOG](CHANGELOG.md)
@@ -32,10 +34,11 @@
 
 ### امکانات
 
+- **استثنای هر سایت** ⭐ — وقتی پروفایل ثابتی فعال است، برای هر سایت مشخص کنید مستقیم باز شود یا از پروفایل دیگری؛ با اولویت از قوانین سوییچ خودکار، و افزودن سریع از خود پاپ‌آپ برای سایت فعلی
 - **پروفایل‌ها** — ۱۰ پروفایل آماده + هر تعداد پروفایل دلخواه (SOCKS5 / SOCKS4 / HTTP / HTTPS)، تست اتصال، منوی راست‌کلیک، نشان رنگی وضعیت روی آیکون
 - **سوییچ خودکار** — قوانین دامنه / URL / Regex با تست‌کنندهٔ زنده و ۴ پیش‌تنظیم یک‌کلیکی، از جمله «ایران مستقیم، بقیه با پروکسی»
 - **بکاپ حرفه‌ای** — رمزداری AES-256-GCM، اسنپ‌شات خودکار تا ۱۰ نسخه، درون‌ریزی مستقیم از ZeroOmega / SwitchyOmega، همگام‌سازی اختیاری بین دستگاه‌ها از طریق حساب مرورگر
-- **ظاهر** — ۸ تم رنگی، حالت روشن/تاریک/خودکار (پیش‌فرض کارخانه: تبعیت از تم مرورگر)، فونت وزیرمتن در ۴ وزن، سه اندازهٔ فونت
+- **ظاهر** — ۸ تم حرفه‌ای و تخت، حالت روشن/تاریک/خودکار (پیش‌فرض کارخانه: تبعیت از تم مرورگر)، فونت وزیرمتن در ۴ وزن، سه اندازهٔ فونت
 - **زبان** — فارسی پیش‌فرض + انگلیسی؛ تعویض آنی بدون راه‌اندازی مجدد
 - **میان‌برها** — <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> پروفایل بعدی، <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> پروفایل قبلی
 - **حریم خصوصی** — صفر تلمتری؛ همه‌چیز روی دستگاه شما می‌ماند ([PRIVACY.md](PRIVACY.md))
@@ -57,20 +60,25 @@
 
 ### نصب
 
-بستهٔ واحد [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) (`ProxyFaMega-v2.2.0.zip`) شامل `Extention/` با سه بیلد آماده + `Source/` کامل است.
+در [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) برای هر مرورگر زیپ جداگانه هست — فقط همان را دانلود کنید:
+
+| مرورگر | فایل |
+|---|---|
+| Chrome / Brave | `ProxyFaMega-v2.3.0-chrome.zip` |
+| Edge | `ProxyFaMega-v2.3.0-edge.zip` |
+| Firefox | `ProxyFaMega-v2.3.0-firefox.zip` (یا `ProxyFaMega-v2.3.0-firefox.xpi`) |
+| همه + سورس | `ProxyFaMega-v2.3.0-all.zip` |
 
 **Chrome / Brave / Edge**
 
-1. زیپ را باز کنید و به `Extention/chrome` بروید
+1. زیپ را باز کنید (یک پوشهٔ `ProxyFaMega-chrome` یا `ProxyFaMega-edge` می‌دهد)
 2. `chrome://extensions` را باز کنید و **Developer mode** را روشن کنید
-3. **Load unpacked** ← پوشهٔ `chrome` را انتخاب کنید
+3. **Load unpacked** ← همان پوشه را انتخاب کنید
 
 **Firefox**
 
 1. به `about:debugging#/runtime/this-firefox` بروید
-2. **Load Temporary Add-on…** ← فایل `manifest.json` داخل `Extention/firefox` را انتخاب کنید
-
-> بیلد Edge دقیقاً همین مراحل را در `edge://extensions` با پوشهٔ `edge` دارد.
+2. **Load Temporary Add-on…** ← داخل پوشهٔ بازشده فایل `manifest.json` را انتخاب کنید (یا مستقیم فایل `.xpi` را)
 
 ### ساخت از سورس
 
@@ -81,7 +89,7 @@ node test/logic_test.js && node test/background_smoke_test.js   # تست‌ها
 python3 scripts/build.py                                        # بیلد
 ```
 
-خروجی: `dist/ProxyFaMega-v2.2.0.zip` با ساختار `Extention/{chrome,edge,firefox}` + `Source/`.
+خروجی: `dist/ProxyFaMega-v2.3.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + بستهٔ کامل `-all.zip`.
 نیازمندی: Python 3.6+ و Node — بدون هیچ وابستگی خارجی.
 
 ### پیش‌نمایش بدون نصب (حالت دمو)
@@ -100,10 +108,12 @@ popup.html?mode=dark&lang=en
 | پروفایل بعدی | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> |
 | پروفایل قبلی | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> |
 
-### سوییچ خودکار
+### استثناها و سوییچ خودکار
 
-- قوانین **دامنه** (`*.example.com`)، **URL** (آدرس کامل یا الگو) و **Regex** با اولویت از بالا به پایین؛ هر قاعده فعال/غیرفعال
-- تست‌کنندهٔ زنده: هر URL را بدهید، می‌بینید کدام قاعده و کدام خروجی (پروکسی/مستقیم) اعمال می‌شود
+- **استثناها (جدید)** — قوانین سراسری که وقتی پروکسی روشن است (حالت پروفایل ثابت یا سوییچ خودکار) قبل از همه‌چیز بررسی می‌شوند: هر سایت را مستقیم باز کنید یا از پروفایل دیگری؛ دامنه / URL / Regex
+- از پاپ‌آپ: نام دامنهٔ سایت فعلی را می‌بینید و با یک کلیک برایش استثنا می‌گذارید (مستقیم یا پروفایل دیگر) و بلافاصله اعمال می‌شود
+- قوانین **دامنه** (`*.example.com` — ریشهٔ دامنه هم پوشش داده می‌شود)، **URL** و **Regex** با اولویت از بالا به پایین؛ هر قاعده فعال/غیرفعال
+- تست‌کنندهٔ زنده: هر URL را بدهید، می‌بینید کدام استثنا/قاعده و کدام خروجی اعمال می‌شود
 - ۴ پیش‌تنظیم آماده: «ایران مستقیم، بقیه با پروکسی» (همهٔ `*.ir` و ۱۵+ سایت ایرانی معروف مستقیم)، «فقط گوگل و یوتیوب»، «پیام‌رسان‌ها و شبکه‌های اجتماعی»، «همه‌چیز با پروکسی»
 - در کروم/اج از PAC تولیدشده و در فایرفاکس از `proxy.onRequest` استفاده می‌شود
 
@@ -165,8 +175,10 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 
 [فارسی ↑](#فارسی) · **English**
 
-**ProxyFaMega** is a browser proxy-profile manager: Persian-first, fully RTL, bilingual (Persian/English), with a compact iOS-style UI — and zero telemetry. A simpler, faster alternative to SwitchyOmega / ZeroOmega that ships ready-made profiles for Hiddify, v2rayN, NekoBox, Happ, Clash, Tor, Psiphon… and routes your browser traffic to your own local proxy client.
+**ProxyFaMega** is a browser proxy-profile manager: Persian-first, fully RTL, bilingual (Persian/English), with a compact, professional UI — and zero telemetry. A simpler, faster alternative to SwitchyOmega / ZeroOmega that ships ready-made profiles for Hiddify, v2rayN, NekoBox, Happ, Clash, Tor, Psiphon… and routes your browser traffic to your own local proxy client.
 
+> **v2.3.0 — per-site exceptions:** the most requested feature is here! While a fixed profile (say Hiddify) is active, you can now make an exception for any site: load it direct or through a different profile (e.g. youtube.com via Tor, Iranian sites direct). Exceptions apply in both fixed-profile and auto-switch modes with priority over the rules — and can be added for the current site with one click right from the popup. The whole UI was also redesigned flat, compact and professional; Releases now carry a separate zip per browser.
+>
 > **v2.2.0 — the Firefox profile is back:** the classic "Firefox" profile (SOCKS5 `127.0.0.1:10810`) returns to the ready-made list — a plain profile with no VPN module; any local client listening on port 10810 carries the browser traffic through it.
 >
 > **v2.1.0 — final VPN-free:** the optional 100riVPN module from 2.0.x was removed entirely; ProxyFaMega is now a single-purpose proxy manager. Legacy tokens are wiped on first run and old backups open cleanly (the VPN part is skipped). Details: [CHANGELOG](CHANGELOG.md)
@@ -180,10 +192,11 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 
 ### Features
 
+- **Per-site exceptions** ⭐ — while a fixed profile is active, pick any site to load direct or through a different profile; priority over auto-switch rules, plus one-click add for the current site from the popup
 - **Profiles** — 10 ready-made profiles + unlimited custom ones (SOCKS5 / SOCKS4 / HTTP / HTTPS), connection test, right-click menu, colored status badge
 - **Auto switch** — domain / URL / regex rules with a live tester and 4 one-click presets, including "Iran direct, rest proxied"
 - **Pro backup** — AES-256-GCM encryption, automatic snapshots (up to 10), direct ZeroOmega / SwitchyOmega import, optional cross-device sync through your browser account
-- **Look & feel** — 8 color themes, light/dark/auto appearance (factory default: follow the browser theme), Vazirmatn font in 4 weights, three font sizes
+- **Look & feel** — 8 professional flat themes, light/dark/auto appearance (factory default: follow the browser theme), Vazirmatn font in 4 weights, three font sizes
 - **Language** — Persian by default + English, switchable instantly
 - **Shortcuts** — <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> next profile, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> previous
 - **Privacy** — zero telemetry; everything stays on your device ([PRIVACY.md](PRIVACY.md))
@@ -205,20 +218,25 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 
 ### Install
 
-The single [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) package (`ProxyFaMega-v2.2.0.zip`) contains `Extention/` with three ready builds + the full `Source/`.
+Each browser has its own zip in [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) — just grab the one you need:
+
+| Browser | File |
+|---|---|
+| Chrome / Brave | `ProxyFaMega-v2.3.0-chrome.zip` |
+| Edge | `ProxyFaMega-v2.3.0-edge.zip` |
+| Firefox | `ProxyFaMega-v2.3.0-firefox.zip` (or `ProxyFaMega-v2.3.0-firefox.xpi`) |
+| Everything + source | `ProxyFaMega-v2.3.0-all.zip` |
 
 **Chrome / Brave / Edge**
 
-1. Unzip and open `Extention/chrome`
+1. Unzip (you get a `ProxyFaMega-chrome` or `ProxyFaMega-edge` folder)
 2. Go to `chrome://extensions`, enable **Developer mode**
-3. **Load unpacked** ← select the `chrome` folder
+3. **Load unpacked** ← select that folder
 
 **Firefox**
 
 1. Go to `about:debugging#/runtime/this-firefox`
-2. **Load Temporary Add-on…** ← pick `manifest.json` inside `Extention/firefox`
-
-> The Edge build follows the same steps at `edge://extensions` with the `edge` folder.
+2. **Load Temporary Add-on…** ← pick `manifest.json` inside the unzipped folder (or select the `.xpi` file directly)
 
 ### Build from source
 
@@ -229,7 +247,7 @@ node test/logic_test.js && node test/background_smoke_test.js   # tests
 python3 scripts/build.py                                        # build
 ```
 
-Output: `dist/ProxyFaMega-v2.2.0.zip` with `Extention/{chrome,edge,firefox}` + `Source/`.
+Output: `dist/ProxyFaMega-v2.3.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + the full `-all.zip` bundle.
 Requirements: Python 3.6+ and Node — no external dependencies.
 
 ### Preview without installing (demo mode)
@@ -248,10 +266,12 @@ popup.html?mode=dark&lang=en
 | Next profile | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> |
 | Previous profile | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> |
 
-### Auto switch
+### Exceptions & auto switch
 
-- **Domain** (`*.example.com`), **URL** and **regex** rules, priority top-down, each toggleable
-- Live tester: give it any URL and see which rule matches and which route (proxy/direct) applies
+- **Exceptions (new)** — global rules checked FIRST whenever the proxy is on (fixed-profile or auto-switch mode): open any site direct or through a different profile; domain / URL / regex
+- From the popup: you see the current tab's domain and can set its exception (direct or another profile) with one click — applied immediately
+- **Domain** (`*.example.com` — the apex domain is covered too), **URL** and **regex** rules, priority top-down, each toggleable
+- Live tester: give it any URL and see which exception/rule matches and which route applies
 - 4 presets: "Iran direct, rest proxied" (all `*.ir` + 15+ well-known Iranian sites direct), "Google & YouTube only", "Messengers & social", "Route everything"
 - Chromium/Edge use a generated PAC script; Firefox uses `proxy.onRequest`
 

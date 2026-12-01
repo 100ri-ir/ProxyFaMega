@@ -49,6 +49,19 @@ var Store = (function () {
         enabled: r.enabled !== false,
       };
     });
+    /* v2.3.0: global per-site exceptions (work in fixed-profile mode too) */
+    if (!st.exceptions || typeof st.exceptions !== 'object') st.exceptions = { enabled: true, rules: [] };
+    st.exceptions.enabled = st.exceptions.enabled !== false;
+    st.exceptions.rules = Array.isArray(st.exceptions.rules) ? st.exceptions.rules : [];
+    st.exceptions.rules = st.exceptions.rules.filter(function (r) { return r && r.pattern; }).map(function (r) {
+      return {
+        id: r.id || uid(),
+        type: ['domain', 'url', 'regex'].indexOf(r.type) !== -1 ? r.type : 'domain',
+        pattern: String(r.pattern),
+        action: r.action || 'direct',
+        enabled: r.enabled !== false,
+      };
+    });
     if (!st.mode) st.mode = 'system';
     if (['system', 'direct', 'profile', 'auto'].indexOf(st.mode) === -1) st.mode = 'system';
     if (!st.currentProfileId && st.profiles.length) st.currentProfileId = st.profiles[0].id;

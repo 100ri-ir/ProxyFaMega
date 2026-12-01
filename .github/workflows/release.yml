@@ -39,9 +39,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.zip --clobber
+            gh release upload "$TAG" dist/*.zip dist/*.xpi --clobber
             echo "::notice::Updated assets on existing release $TAG"
           else
-            gh release create "$TAG" dist/*.zip --title "ProxyFaMega $TAG" --generate-notes
+            gh release create "$TAG" dist/*.zip dist/*.xpi --title "ProxyFaMega $TAG" --generate-notes
             echo "::notice::Created release $TAG"
           fi

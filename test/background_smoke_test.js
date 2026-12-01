@@ -160,6 +160,58 @@ async function main() {
     pv.rules.singleProxy.host === '127.0.0.1' && pv.rules.singleProxy.port === 12334 && pv.rules.singleProxy.scheme === 'socks5',
     'the browser proxy is pointed at the Hiddify SOCKS port 12334');
 
+  /* per-site exceptions: a fixed profile WITH exceptions switches to PAC routing */
+  const wExc = makeWorker({
+    storage: {
+      'pfm:state': {
+        applied: true,
+        mode: 'profile',
+        currentProfileId: 'hiddify',
+        settings: { lang: 'fa' },
+        profiles: [
+          { id: 'hiddify', name: 'Hiddify', protocol: 'socks5', host: '127.0.0.1', port: 12334, color: 'g2', icon: '🛡️', builtIn: true, desc: { fa: '', en: '' }, bypass: [] },
+          { id: 'tor', name: 'Tor', protocol: 'socks5', host: '127.0.0.1', port: 9050, color: 'g11', icon: '🧅', builtIn: true, desc: { fa: '', en: '' }, bypass: [] },
+        ],
+        exceptions: {
+          enabled: true,
+          rules: [
+            { id: 'x1', type: 'domain', pattern: '*.ir', action: 'direct', enabled: true },
+            { id: 'x2', type: 'domain', pattern: '*.youtube.com', action: 'tor', enabled: true },
+          ],
+        },
+        autoSwitch: { defaultAction: 'direct', rules: [] },
+      },
+    },
+    routes: {},
+  });
+  for (const fn of wExc.listeners.onStartup) fn();
+  await new Promise(r => setTimeout(r, 300));
+  const pvx = wExc.captured.lastProxy && wExc.captured.lastProxy.value;
+  ok(pvx && pvx.mode === 'pac_script', 'a fixed profile + exceptions routes through a PAC script');
+  const pacData = pvx && pvx.pacScript && pvx.pacScript.data || '';
+  ok(pacData.includes('return "DIRECT";') && pacData.includes('*.ir'), 'the PAC script routes the *.ir exception direct');
+  ok(pacData.includes('SOCKS5 127.0.0.1:9050'), 'the PAC script routes the youtube exception through the Tor profile');
+  ok(pacData.includes('return "SOCKS5 127.0.0.1:12334";'), 'the PAC script falls back to the active Hiddify profile');
+
+  /* without exceptions the classic fixed_servers mode is used */
+  const resNoExc = await w.message({ type: 'switch', mode: 'auto', profileId: undefined });
+  ok(resNoExc && resNoExc.ok === true, 'switching to auto works');
+  const resBack = await w.message({ type: 'switch', mode: 'profile', profileId: 'tor' });
+  ok(resBack && resBack.ok === true, 'switching back to a profile works');
+  const pv2 = w.captured.lastProxy && w.captured.lastProxy.value;
+  ok(pv2 && pv2.mode === 'fixed_servers' && pv2.rules.singleProxy.port === 9050,
+    'with no exceptions the plain fixed_servers mode is used (Tor 9050)');
+
+  /* the popup quick-exception mutation message round-trips */
+  const resExc = await w.message({ type: 'update-state', mutator: { addException: { pattern: '*.aparat.com', action: 'direct' } } });
+  ok(resExc && resExc.ok === true && resExc.state.exceptions.rules.some(r => r.pattern === '*.aparat.com'),
+    'the update-state message adds a per-site exception');
+  const pv3 = w.captured.lastProxy && w.captured.lastProxy.value;
+  ok(pv3 && pv3.mode === 'pac_script' && pv3.pacScript.data.includes('*.aparat.com'),
+    'adding an exception flips the active profile into PAC routing immediately');
+  const resRm = await w.message({ type: 'update-state', mutator: { removeExceptionId: resExc.state.exceptions.rules[0].id } });
+  ok(resRm && resRm.ok === true, 'removing an exception via update-state works');
+
   /* legacy v2.0.0 VPN data: tokens must not linger in storage */
   const w2 = makeWorker({
     storage: {

@@ -15,6 +15,15 @@ function matchWildcard(str, pattern) {
   return re ? re.test(str) : false;
 }
 
+/* Domain match: "*.example.com" also matches the apex "example.com" */
+function matchDomain(host, pattern) {
+  if (!pattern) return false;
+  var p = String(pattern).toLowerCase();
+  var h = String(host || '').toLowerCase();
+  if (matchWildcard(h, p)) return true;
+  return p.indexOf('*.') === 0 && h === p.slice(2);
+}
+
 function matchRegex(str, pattern) {
   if (!pattern) return false;
   try { return new RegExp(pattern, 'i').test(str); } catch (e) { return false; }
@@ -22,7 +31,7 @@ function matchRegex(str, pattern) {
 
 function matchRule(rule, url, host) {
   if (!rule || !rule.enabled || !rule.pattern) return false;
-  if (rule.type === 'domain') return matchWildcard(host, rule.pattern);
+  if (rule.type === 'domain') return matchDomain(host, rule.pattern);
   if (rule.type === 'url') return matchWildcard(url, rule.pattern);
   if (rule.type === 'regex') return matchRegex(url, rule.pattern);
   return false;
@@ -57,10 +66,33 @@ function profileBypassList(state, profile) {
   return out;
 }
 
+/* ---------------- exceptions (global per-site overrides) ----------------
+   Checked FIRST whenever a proxy mode is active (fixed profile or auto
+   switch): each rule routes a site DIRECT or through ANOTHER profile —
+   on top of whatever profile happens to be active. */
+function enabledExceptionRules(state) {
+  var ex = state && state.exceptions;
+  if (!ex || !ex.enabled || !Array.isArray(ex.rules)) return [];
+  return ex.rules.filter(function (r) { return r && r.enabled && r.pattern; });
+}
+
 /* Decide which action handles a URL. Returns {action, rule?, reason} */
 function decideForUrl(state, url, host) {
   if (state.settings && state.settings.bypassLocal && isLocalHost(host)) {
     return { action: 'direct', reason: 'local' };
+  }
+  /* global exceptions — top priority in every proxied mode */
+  if (state.mode === 'profile' || state.mode === 'auto') {
+    var exs = enabledExceptionRules(state);
+    for (var e = 0; e < exs.length; e++) {
+      var a = exs[e].action;
+      if (a !== 'direct' && !findProfile(state, a)) continue; /* dangling rule -> skip */
+      if (matchRule(exs[e], url, host)) return { action: a, rule: exs[e], reason: 'exception' };
+    }
+  }
+  /* direct / system: nothing is proxied, no rules apply */
+  if (state.mode === 'direct' || state.mode === 'system') {
+    return { action: 'direct', reason: 'mode' };
   }
   if (state.mode === 'profile') {
     if (state.currentProfileId && bypassedByList((findProfile(state, state.currentProfileId) || {}).bypass, host)) {
@@ -91,7 +123,37 @@ function pacResultFor(state, actionId, fallbackSuffix) {
   return JSON.stringify(proto.pac + ' ' + p.host + ':' + p.port + (fallbackSuffix || ''));
 }
 
-/* Build a PAC script implementing auto-switch mode (Chromium) */
+/* Emit PAC if-lines for one rule. Returns array of lines; empty when the rule
+   cannot be represented (dangling profile etc). */
+function pacRuleLines(state, r, res) {
+  var out = [];
+  if (res == null) return out;
+  var pat = String(r.pattern);
+  if (r.type === 'domain') {
+    var low = pat.toLowerCase();
+    var apex = low.indexOf('*.') === 0 ? low.slice(2) : null;
+    var cond = 'shExpMatch(h, ' + JSON.stringify(low) + ')';
+    if (apex) cond += ' || h === ' + JSON.stringify(apex);
+    out.push('  if (' + cond + ') return ' + res + ';');
+  } else if (r.type === 'url') {
+    out.push('  if (shExpMatch(u, ' + JSON.stringify(String(r.pattern).toLowerCase()) + ')) return ' + res + ';');
+  } else if (r.type === 'regex') {
+    out.push('  try { if (new RegExp(' + JSON.stringify(r.pattern) + ', "i").test(url)) return ' + res + '; } catch (e) {}');
+  }
+  return out;
+}
+
+function pacLocalBypassLines(state) {
+  var out = [];
+  if (state.settings && state.settings.bypassLocal) {
+    out.push('  if (isPlainHostName(h) || h === "localhost" || h === "::1" || /[.]local$/.test(h)) return "DIRECT";');
+    out.push('  if (/^(127|10|0)[.]/.test(h) || /^192[.]168[.]/.test(h) || /^169[.]254[.]/.test(h) || /^172[.](1[6-9]|2[0-9]|3[01])[.]/.test(h)) return "DIRECT";');
+  }
+  return out;
+}
+
+/* Build a PAC script implementing auto-switch mode (Chromium).
+   Global exceptions are checked BEFORE the auto-switch rules. */
 function buildPac(state) {
   var rules = ((state.autoSwitch && state.autoSwitch.rules) || []).filter(function (r) { return r.enabled; });
   var fb = state.settings && state.settings.fallbackDirect ? '; DIRECT' : '';
@@ -99,21 +161,12 @@ function buildPac(state) {
   out.push('function FindProxyForURL(url, host) {');
   out.push('  var h = String(host || "").toLowerCase();');
   out.push('  var u = String(url || "").toLowerCase();');
-  if (state.settings && state.settings.bypassLocal) {
-    out.push('  if (isPlainHostName(h) || h === "localhost" || h === "::1" || /[.]local$/.test(h)) return "DIRECT";');
-    out.push('  if (/^(127|10|0)[.]/.test(h) || /^192[.]168[.]/.test(h) || /^169[.]254[.]/.test(h) || /^172[.](1[6-9]|2[0-9]|3[01])[.]/.test(h)) return "DIRECT";');
-  }
+  out.push.apply(out, pacLocalBypassLines(state));
+  enabledExceptionRules(state).forEach(function (r) {
+    out.push.apply(out, pacRuleLines(state, r, pacResultFor(state, r.action, fb)));
+  });
   for (var i = 0; i < rules.length; i++) {
-    var r = rules[i];
-    var res = pacResultFor(state, r.action, fb);
-    if (res == null) continue;
-    if (r.type === 'domain') {
-      out.push('  if (shExpMatch(h, ' + JSON.stringify(String(r.pattern).toLowerCase()) + ')) return ' + res + ';');
-    } else if (r.type === 'url') {
-      out.push('  if (shExpMatch(u, ' + JSON.stringify(String(r.pattern).toLowerCase()) + ')) return ' + res + ';');
-    } else if (r.type === 'regex') {
-      out.push('  try { if (new RegExp(' + JSON.stringify(r.pattern) + ').test(url)) return ' + res + '; } catch (e) {}');
-    }
+    out.push.apply(out, pacRuleLines(state, rules[i], pacResultFor(state, rules[i].action, fb)));
   }
   var def = pacResultFor(state, state.autoSwitch && state.autoSwitch.defaultAction, fb);
   out.push('  return ' + (def == null ? '"DIRECT"' : def) + ';');
@@ -121,26 +174,54 @@ function buildPac(state) {
   return out.join('\n');
 }
 
+/* Build a PAC script implementing FIXED-PROFILE mode with exceptions
+   (Chromium): LAN -> exceptions -> the profile's own bypass list -> profile.
+   Used when a fixed profile is active AND global exceptions exist —
+   fixed_servers alone cannot route one site through another proxy. */
+function buildPacForProfile(state) {
+  var p = findProfile(state, state.currentProfileId);
+  var fb = state.settings && state.settings.fallbackDirect ? '; DIRECT' : '';
+  var out = [];
+  out.push('function FindProxyForURL(url, host) {');
+  out.push('  var h = String(host || "").toLowerCase();');
+  out.push('  var u = String(url || "").toLowerCase();');
+  out.push.apply(out, pacLocalBypassLines(state));
+  enabledExceptionRules(state).forEach(function (r) {
+    out.push.apply(out, pacRuleLines(state, r, pacResultFor(state, r.action, fb)));
+  });
+  if (p && Array.isArray(p.bypass)) {
+    p.bypass.forEach(function (pattern) {
+      var pat = String(pattern || '').trim();
+      if (!pat || pat.indexOf('<') !== -1 || pat.indexOf('>') !== -1) return; /* Chromium keywords like <local> — covered by the LAN lines */
+      out.push.apply(out, pacRuleLines(state, { type: 'domain', pattern: pat }, '"DIRECT"'));
+    });
+  }
+  var res = p ? pacResultFor(state, p.id, fb) : null;
+  out.push('  return ' + (res == null ? '"DIRECT"' : res) + ';');
+  out.push('}');
+  return out.join('\n');
+}
+
 /* Friendly description of the effective connection (for UIs) */
 function effectiveInfo(state, L) {
   if (!state.applied || state.mode === 'system') {
-    return { icon: '🖥️', label: L('پروکسی سیستم', 'System proxy'), sub: L('مرورگر از تنظیمات خود سیستم پیروی می‌کند', 'Browser follows OS settings'), grad: 'g12' };
+    return { icon: '🖥️', svg: 'pc', label: L('پروکسی سیستم', 'System proxy'), sub: L('مرورگر از تنظیمات خود سیستم پیروی می‌کند', 'Browser follows OS settings'), grad: 'g12' };
   }
   if (state.mode === 'direct') {
-    return { icon: '🚫', label: L('اتصال مستقیم', 'Direct connection'), sub: L('بدون هیچ پروکسی', 'No proxy at all'), grad: 'g12' };
+    return { icon: '🚫', svg: 'ban', label: L('اتصال مستقیم', 'Direct connection'), sub: L('بدون هیچ پروکسی', 'No proxy at all'), grad: 'g12' };
   }
   if (state.mode === 'auto') {
     var d = state.autoSwitch.defaultAction;
     var dp = findProfile(state, d);
     return {
-      icon: '🔀', label: L('سوییچ خودکار', 'Auto switch'),
+      icon: '🔀', svg: 'shuffle', label: L('سوییچ خودکار', 'Auto switch'),
       sub: L('بر اساس قوانین — پیش‌فرض: ', 'Rule-based — default: ') + (dp ? dp.name : L('مستقیم', 'Direct')),
       grad: 'g4',
     };
   }
   var p = findProfile(state, state.currentProfileId);
   if (p) {
-    return { icon: p.icon, label: p.name, sub: p.protocol + '://' + p.host + ':' + p.port, grad: p.color, profile: p };
+    return { icon: p.icon, svg: null, label: p.name, sub: p.protocol + '://' + p.host + ':' + p.port, grad: p.color, profile: p };
   }
-  return { icon: '❓', label: L('پروفایل حذف‌شده', 'Missing profile'), sub: '', grad: 'g12' };
+  return { icon: '❓', svg: 'alert', label: L('پروفایل حذف‌شده', 'Missing profile'), sub: '', grad: 'g12' };
 }

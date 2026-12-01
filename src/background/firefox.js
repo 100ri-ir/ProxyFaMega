@@ -148,6 +148,28 @@ function broadcast() {
   } catch (e) { /* no listener */ }
 }
 
+/* small state mutations sent by the popup (quick per-site exceptions) */
+function applyStateMutator(st, m) {
+  if (!st || !m || typeof m !== 'object') return { error: 'bad-mutator' };
+  if (!st.exceptions || typeof st.exceptions !== 'object') st.exceptions = { enabled: true, rules: [] };
+  if (!Array.isArray(st.exceptions.rules)) st.exceptions.rules = [];
+  if (m.addException) {
+    var pattern = String(m.addException.pattern || '').trim();
+    if (pattern) {
+      st.exceptions.rules = st.exceptions.rules.filter(function (r) { return r.pattern !== pattern; });
+      st.exceptions.rules.unshift({
+        id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        type: 'domain', pattern: pattern, action: m.addException.action || 'direct', enabled: true,
+      });
+      st.exceptions.enabled = true;
+    }
+  }
+  if (m.removeExceptionId) {
+    st.exceptions.rules = st.exceptions.rules.filter(function (r) { return r.id !== m.removeExceptionId; });
+  }
+  return { ok: true };
+}
+
 /* ---------------- latency test ---------------- */
 function testLatency() {
   var tryOne = function (url) {
@@ -224,6 +246,16 @@ api.runtime.onMessage.addListener(function (msg, sender) {
         return ensure.then(function () { return { ok: true, state: state }; });
       case 'switch':
         return ensure.then(function () { return doSwitch(msg.mode, msg.profileId, !!msg.silent).then(function () { return { ok: true, state: state }; }); });
+      case 'update-state':
+        return ensure.then(function () {
+          var r = applyStateMutator(state, msg.mutator);
+          if (r.error) return { ok: false, error: r.error };
+          return Store.save(state).then(function () {
+            applyAll();
+            broadcast();
+            return { ok: true, state: state };
+          });
+        });
       case 'apply':
         return ensure.then(function () { applyAll(); return { ok: true }; });
       case 'test-latency':

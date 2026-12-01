@@ -24,7 +24,7 @@ var i18n = (function () {
     /* ---------- nav ---------- */
     'nav.dashboard': ['داشبورد', 'Dashboard'],
     'nav.profiles': ['پروفایل‌ها', 'Profiles'],
-    'nav.auto': ['سوییچ خودکار', 'Auto Switch'],
+    'nav.auto': ['قوانین و استثناها', 'Rules & exceptions'],
     'nav.settings': ['تنظیمات', 'Settings'],
     'nav.backup': ['پشتیبان‌گیری', 'Backup'],
     'nav.about': ['درباره', 'About'],
@@ -42,6 +42,12 @@ var i18n = (function () {
     'popup.test': ['تست اتصال', 'Test connection'],
     'popup.testFail': ['ناموفق', 'Failed'],
     'popup.search': ['جستجوی پروفایل…', 'Search profiles…'],
+    'popup.thisSite': ['این سایت', 'This site'],
+    'popup.excAdd': ['افزودن استثنا', 'Add exception'],
+    'popup.excActive': ['✓ استثنا', '✓ exception'],
+    'popup.excSaved': ['استثنا ذخیره شد', 'Exception saved'],
+    'popup.excRemoved': ['استثنا حذف شد', 'Exception removed'],
+    'popup.excHint': ['با استثنا، این سایت از مسیر خاص خودش باز می‌شود — حتی وقتی پروفایل دیگری فعال است', 'An exception gives this site its own route — even while another profile is active'],
     'mode.direct': ['مستقیم', 'Direct'],
     'mode.system': ['سیستم', 'System'],
     'mode.auto': ['خودکار', 'Auto'],
@@ -52,6 +58,7 @@ var i18n = (function () {
     'dash.statsTitle': ['نمای کلی', 'Overview'],
     'dash.profilesCount': ['پروفایل', 'profiles'],
     'dash.rulesCount': ['قانون فعال', 'active rules'],
+    'dash.exceptionsCount': ['استثنا', 'exceptions'],
     'dash.lastBackup': ['آخرین پشتیبان', 'last backup'],
     'dash.quickTitle': ['دسترسی سریع', 'Quick access'],
     'dash.quickDesc': ['با یک کلیک بین پروفایل‌ها جابه‌جا شوید — میان‌بر صفحه‌کلید: Alt+Shift+P', 'Switch between profiles with one click — keyboard shortcut: Alt+Shift+P'],
@@ -107,9 +114,10 @@ var i18n = (function () {
 
     /* ---------- auto switch ---------- */
     'auto.testerTitle': ['تست‌کننده قانون', 'Rule tester'],
-    'auto.testerDesc': ['آدرس هر سایتی را بنویسید تا ببینید کدام قانون رویش اعمال می‌شود و با کدام پروفایل باز می‌شود.', 'Type any URL to see which rule matches and which profile serves it.'],
+    'auto.testerDesc': ['آدرس هر سایتی را بنویسید تا ببینید کدام استثنا یا قانون رویش اعمال می‌شود و با کدام پروفایل باز می‌شود.', 'Type any URL to see which exception or rule matches and which profile serves it.'],
     'auto.direct': ['مستقیم (بدون پروکسی)', 'Direct (no proxy)'],
     'auto.matchedRule': ['قانون مطابقت‌یافته', 'matched rule'],
+    'auto.matchedException': ['استثنای مطابقت‌یافته', 'matched exception'],
     'auto.noMatch': ['هیچ قانونی مطابقت نداشت — پیش‌فرض اعمال شد', 'No rule matched — default applied'],
     'auto.rulesTitle': ['قوانین مسیریابی', 'Routing rules'],
     'auto.rulesDesc': ['قوانین از بالا به پایین بررسی می‌شوند؛ اولین قانون مطابقت‌یافته برنده است.', 'Rules are evaluated top to bottom; the first match wins.'],
@@ -132,6 +140,16 @@ var i18n = (function () {
     'auto.presetConfirm': ['قوانین تکراری اضافه نمی‌شوند و قبل از تغییر، نسخه پشتیبان گرفته می‌شود.', 'Duplicate rules are skipped and a snapshot is taken first.'],
     'auto.presetDone': ['پیش‌تنظیم اعمال شد', 'Preset applied'],
 
+    /* ---------- exceptions (global per-site overrides) ---------- */
+    'exc.title': ['استثناها — برای هر سایت خاص', 'Exceptions — per site'],
+    'exc.desc': ['وقتی پروکسی روشن است (پروفایل ثابت یا سوییچ خودکار)، این استثناها قبل از همه‌چیز بررسی می‌شوند: هر سایت را مستقیم باز کنید یا از یک پروفایل دیگر.', 'Whenever the proxy is on (fixed profile or auto switch), these are checked FIRST: open any site direct or through a different profile.'],
+    'exc.example': ['مثال: همه‌چیز با Hiddify، فقط youtube.com با Tor و سایت‌های ایرانی مستقیم', 'e.g. Everything via Hiddify, only youtube.com via Tor and Iranian sites direct'],
+    'exc.master': ['فعال‌سازی استثناها', 'Enable exceptions'],
+    'exc.masterDesc': ['اگر خاموش باشد، همیشه از پروفایل فعال (یا قوانین سوییچ خودکار) استفاده می‌شود.', 'When off, the active profile (or auto-switch rules) always applies.'],
+    'exc.addRule': ['افزودن استثنا', 'Add exception'],
+    'exc.ruleAdded': ['استثنا اضافه شد', 'Exception added'],
+    'exc.noRules': ['هنوز استثنایی نیست — مثلاً *.ir را مستقیم کنید یا youtube.com را با پروفایل دیگری', 'No exceptions yet — e.g. route *.ir direct, or youtube.com through another profile'],
+
     /* ---------- settings ---------- */
     'set.appearanceTitle': ['ظاهر و زبان', 'Appearance & language'],
     'set.appearanceDesc': ['زبان، تم روشن/تاریک، اندازه فونت و تم رنگی را از این‌جا تنظیم کنید.', 'Set language, light/dark mode, font size and color theme here.'],
@@ -152,7 +170,7 @@ var i18n = (function () {
     'set.fs.md': ['متوسط', 'Medium'],
     'set.fs.lg': ['بزرگ', 'Large'],
     'set.themeTitle': ['تم رنگی', 'Color theme'],
-    'set.themeDesc': ['۸ تم رنگی الهام‌گرفته از طراحی iOS — هر تم حالت روشن و تاریک دارد.', '8 iOS-inspired themes — each has light & dark variants.'],
+    'set.themeDesc': ['۸ تم حرفه‌ای و خوش‌خوان — هر تم حالت روشن و تاریک دارد.', '8 professional, easy-on-the-eyes themes — each has light & dark variants.'],
     'set.themeDone': ['تم اعمال شد', 'Theme applied'],
     'set.behaviorTitle': ['رفتار و عملکرد', 'Behavior'],
     'set.behaviorDesc': ['رفتار افزونه را دقیق تنظیم کنید؛ هر گزینه توضیح و مثال دارد.', 'Fine-tune how the extension behaves; every option is documented.'],
@@ -243,8 +261,8 @@ var i18n = (function () {
     /* ---------- about ---------- */
     'about.features': ['چه چیزهایی دارد؟', 'What is inside?'],
     'about.f1': ['۱۰ پروفایل آماده برای Hiddify، v2rayN، NekoBox، Happ، Clash، Firefox، Tor، Psiphon و…', '10 ready profiles for Hiddify, v2rayN, NekoBox, Happ, Clash, Firefox, Tor, Psiphon…'],
-    'about.f2': ['سوییچ خودکار هوشمند با قوانین دامنه/آدرس/Regex و پیش‌تنظیم «ایران مستقیم»', 'Smart auto-switch with domain/URL/regex rules and the "Iran direct" preset'],
-    'about.f3': ['۸ تم رنگی iPhone-سبک + حالت شب خودکار (تبعیت از تم مرورگر) + فونت وزیرمتن', '8 iPhone-style themes + auto dark mode (follows the browser theme) + Vazirmatn font'],
+    'about.f2': ['استثنای سراسری برای هر سایت (مستقیم یا پروفایل دیگر، حتی در حالت پروفایل ثابت) + سوییچ خودکار با قوانین دامنه/آدرس/Regex و پیش‌تنظیم «ایران مستقیم»', 'Per-site exceptions (direct or another profile — even in fixed-profile mode) + auto-switch with domain/URL/regex rules and the "Iran direct" preset'],
+    'about.f3': ['۸ تم رنگی حرفه‌ای + حالت شب خودکار (تبعیت از تم مرورگر) + فونت وزیرمتن', '8 professional themes + auto dark mode (follows the browser theme) + Vazirmatn font'],
     'about.f4': ['بکاپ حرفه‌ای: رمزداری AES-256، اسنپ‌شات خودکار و درون‌ریزی ZeroOmega/SwitchyOmega', 'Pro backup: AES-256 encryption, auto snapshots, ZeroOmega/SwitchyOmega import'],
     'about.f5': ['ذخیره خودکار همه تغییرات + همگام‌سازی اختیاری بین دستگاه‌ها', 'Autosave for every change + optional cross-device sync'],
     'about.f6': ['میان‌بر صفحه‌کلید، منوی راست‌کلیک و تست سرعت اتصال', 'Keyboard shortcuts, right-click menu, connection test'],

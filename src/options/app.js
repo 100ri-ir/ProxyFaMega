@@ -94,11 +94,9 @@ window.App = {
     NAV_ITEMS.forEach(function (item) {
       var b = document.createElement('button');
       b.className = 'nav-item' + (App.route === item.id ? ' on' : '');
-      b.innerHTML =
-        '<span class="n-tile" style="background:' + gradCss(item.g || 'g4') + '">' + UI.icon(item.icon, 14) + '</span>' +
-        '<span class="n-label"></span>';
-      var label = b.querySelector('.n-label');
-      label.textContent = i18n.t(item.key);
+      b.innerHTML = '<span class="n-ico"></span><span class="n-label"></span>';
+      b.querySelector('.n-ico').innerHTML = UI.icon(item.icon, 16);
+      b.querySelector('.n-label').textContent = i18n.t(item.key);
       b.onclick = function () { goto(item.id); };
       nav.appendChild(b);
     });

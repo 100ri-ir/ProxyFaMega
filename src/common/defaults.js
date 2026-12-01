@@ -144,6 +144,11 @@ function defaultState() {
     mode: 'system',              /* system | direct | profile | auto */
     currentProfileId: 'hiddify',
     profiles: defaultProfiles(),
+    exceptions: {
+      /* global per-site overrides — checked first in every proxied mode */
+      enabled: true,
+      rules: [],
+    },
     autoSwitch: {
       defaultAction: 'direct',
       rules: [
