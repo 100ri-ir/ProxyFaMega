@@ -4,7 +4,7 @@
 
 **ProxyFaMega** — مدیریت پروفایل‌های پروکسی مرورگر | Persian-first bilingual proxy profile manager
 
-![version](https://img.shields.io/badge/version-2.5.0-2563EB) ![license](https://img.shields.io/badge/license-MIT-22C55E) ![browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-3B82F6) ![CI](https://github.com/100ri-ir/ProxyFaMega/actions/workflows/ci.yml/badge.svg) ![telemetry](https://img.shields.io/badge/telemetry-none-0F766E)
+![version](https://img.shields.io/badge/version-2.6.0-2563EB) ![license](https://img.shields.io/badge/license-MIT-22C55E) ![browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-3B82F6) ![CI](https://github.com/100ri-ir/ProxyFaMega/actions/workflows/ci.yml/badge.svg) ![telemetry](https://img.shields.io/badge/telemetry-none-0F766E)
 
 **فارسی** · [English ↓](#english)
 
@@ -18,6 +18,8 @@
 
 **ProxyFaMega** یک مدیر پروفایل پروکسی برای مرورگر است: فارسی‌محور و راست‌به‌چپ، دوزبانه (فارسی/انگلیسی)، با رابط کاربری جمع‌وجور و حرفه‌ای — و بدون هیچ جمع‌آوری داده. جایگزینی ساده‌تر و سریع‌تر برای SwitchyOmega / ZeroOmega که با پروفایل‌های آمادهٔ Hiddify، v2rayN، NekoBox، Happ، Clash، Tor، Psiphon و… کار می‌کند و ترافیک را به کلاینت محلی شما می‌فرستد.
 
+> **v2.6.0 — آیکون هوشمند پروفایل و پنل جمع‌وجورتر:** آیکون افزونه در نوار ابزار حالا **آیکونِ همان پروفایلی که فعال است** را نشان می‌دهد (همان گلیف و رنگ پروفایل — مثل هواپیمای کاغذی v2rayN یا گربهٔ نکوباکس)؛ در یک نگاه می‌فهمید وصل هستید یا نه. حالت‌های مستقیم / سیستم / خودکار به‌شکل یک ردیف جمع‌وجور داخل کارت «وضعیت فعلی» رفتند؛ کارت استثنای سایت به یک ردیف تک‌خطی فشرده تبدیل شد؛ کل پنل جمع‌تر شد تا فهرست پروفایل‌ها بدون اسکرول دیده شود؛ و آیکون قلبِ حمایت ضربان گرفته. راهنمای کامل نصب دستی برای همهٔ مرورگرها هم به همین README اضافه شد.
+>
 > **v2.5.0 — مرکز امنیت، نقاب منطقه زمانی و پاپ‌آپ جدید:** پاپ‌آپ از نو ساخته شد — کلید روشن/خاموش بزرگ، نمایش موقعیت خروجی VPN (کشور، شهر، ISP و IP با دکمهٔ کپی)، مرکز امنیت با نمرهٔ امنیت اتصال و بررسی زندهٔ نشت‌ها (WebRTC، مسیریابی خروج، هم‌خوانی منطقه زمانی)؛ **نقاب منطقه زمانی** برای دور زدن سایت‌هایی که پروکسی بودن شما را تشخیص می‌دهند (صفحه‌ها منطقهٔ کشور IP خروجی را می‌بینند، نه منطقه واقعی شما)؛ بررسی به‌روزرسانی در هر بار باز شدن مرورگر؛ فونت وزیرمتن در کل رابط (تنها فونت برنامه)؛ آیکون جدید مینیمال از Font Awesome که در همهٔ حالت‌ها ثابت است و هیچ متنی روی آن نوشته نمی‌شود؛ و لینک حمایت (دونیت).
 >
 > **v2.4.0 — امنیت، ایران مستقیم، آیکون‌ها و آپدیت خودکار:** ضدنشت کامل (سپر WebRTC + کلید قطع اضطراری Kill Switch + جلوگیری از دستکاری تنظیمات)، حالت «سایت‌های ایرانی بدون پروکسی» با یک کلیک از پاپ‌آپ (همهٔ `*.ir` و ۲۴+ سرویس ایرانی شناخته‌شده، با فهرست شخصی)، همهٔ آیکون‌ها به Font Awesome 6 تبدیل شد (شکیل‌تر و آفلاین)، آیکون جدید برنامه، آپدیت خودکار از گیت‌هاب (بررسی ۱۲ ساعته + بنر دانلود در پاپ‌آپ)، نمایش IP خروجی با یک کلیک، سازنده 100ri.ir در همه‌جا لحاظ شد و باگ عدد عجیب تست اتصال رفع شد.
@@ -38,14 +40,15 @@
 
 ### امکانات
 
-- **مرکز امنیت (جدید)** — نمرهٔ امنیت اتصال با حلقهٔ رنگی و بررسی زندهٔ نشت‌ها: سپر WebRTC، کلید قطع اضطراری، مسیریابی خروج (آیا واقعاً از پروکسی می‌روید؟) و هم‌خوانی منطقه زمانی — همه در یک نگاه در پاپ‌آپ
+- **آیکون هوشمند نوار ابزار (جدید)** — وقتی پروفایل خاصی فعال است، آیکون افزونه همان گلیف و رنگ همان پروفایل را نشان می‌دهد (زنده روی بوم نقاشی می‌شود) — بدون هیچ متن روی آیکون؛ در حالت مستقیم/سیستم آیکون اصلی برنامه برمی‌گردد
+- **مرکز امنیت** — نمرهٔ امنیت اتصال با حلقهٔ رنگی و بررسی زندهٔ نشت‌ها: سپر WebRTC، کلید قطع اضطراری، مسیریابی خروج (آیا واقعاً از پروکسی می‌روید؟) و هم‌خوانی منطقه زمانی — همه در یک نگاه در پاپ‌آپ
 - **نقاب منطقه زمانی (جدید)** — سایت‌هایی که سعی می‌کنند پروکسی بودن شما را تشخیص دهند، منطقهٔ زمانی کشور IP خروجی را می‌بینند نه منطقه واقعی شما؛ اثر انگشت ناهم‌خوان نمی‌ماند و تشخیص پروکسی سخت می‌شود
 - **موقعیت خروجی VPN (جدید)** — کشور، شهر، ISP و IP خروجی در پاپ‌آپ؛ با دکمهٔ کپی — همان چیزی که سایت‌ها می‌بینند
 - **استثنای هر سایت** ⭐ — وقتی پروفایل ثابتی فعال است، برای هر سایت مشخص کنید مستقیم باز شود یا از پروفایل دیگری؛ با اولویت از قوانین سوییچ خودکار، و افزودن سریع از خود پاپ‌آپ برای سایت فعلی
 - **ایران مستقیم** — با یک کلیک از پاپ‌آپ: همهٔ سایت‌های ایرانی (دامنه‌های `.ir` + ۲۴+ سرویس شناخته‌شده مثل دیجی‌کالا، آپارات، فيليمو و…) در هر حالتی مستقیم باز می‌شوند — سریع‌تر و بدون مصرف پروکسی؛ دامنه‌های دلخواه خودتان را هم اضافه کنید
 - **امنیت و ضدنشت** — سپر WebRTC (جلوگیری از لو رفتن IP واقعی)، کلید قطع اضطراری (اگر پروکسی قطع شود ترافیک مستقیم نشت نمی‌کند؛ هشدار قطعی در پاپ‌آپ)، DNS از راه دور در SOCKS5 فایرفاکس، و بازگردانی خودکار تنظیمات اگر چیزی آنها را عوض کند
 - **آپدیت خودکار از گیت‌هاب** — در هر بار باز شدن مرورگر و بعد هر ۶ ساعت بررسی می‌کند؛ اگر نسخهٔ جدید باشد در پاپ‌آپ بنر دانلود (زیپ همان مرورگر شما) و اعلان می‌بینید؛ در فایرفاکس مکانیزم بومی `update_url` هم تنظیم شده است
-- **آیکون‌های Font Awesome 6** — همهٔ آیکون‌های رابط و پروفایل‌ها از Font Awesome Free (CC BY 4.0) به‌صورت کاملاً آفلاین؛ آیکون برنامه مینیمال و ثابت است و در هیچ حالتی متن روی آن نوشته نمی‌شود
+- **آیکون‌های Font Awesome 6** — همهٔ آیکون‌های رابط و پروفایل‌ها از Font Awesome Free (CC BY 4.0) به‌صورت کاملاً آفلاین؛ هر پروفایل گلیف و رنگ خودش را دارد و همان گلیف در نوار ابزار هم دیده می‌شود
 - **پروفایل‌ها** — ۱۰ پروفایل آماده + هر تعداد پروفایل دلخواه (SOCKS5 / SOCKS4 / HTTP / HTTPS)، تست اتصال، منوی راست‌کلیک، جستجو در پاپ‌آپ
 - **سوییچ خودکار** — قوانین دامنه / URL / Regex با تست‌کنندهٔ زنده و ۴ پیش‌تنظیم یک‌کلیکی، از جمله «ایران مستقیم، بقیه با پروکسی»
 - **بکاپ حرفه‌ای** — رمزداری AES-256-GCM، اسنپ‌شات خودکار تا ۱۰ نسخه، درون‌ریزی مستقیم از ZeroOmega / SwitchyOmega، همگام‌سازی اختیاری بین دستگاه‌ها از طریق حساب مرورگر
@@ -70,36 +73,57 @@
 | Tor | `9050` | SOCKS5 |
 | Psiphon | `8080` | HTTP |
 
-### نصب
+### نصب — راهنمای کامل و ساده برای هر مرورگر
 
 در [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) برای هر مرورگر بستهٔ جداگانه هست — فقط همان را دانلود کنید:
 
 | مرورگر | فایل |
 |---|---|
-| Chrome / Brave | `ProxyFaMega-v2.5.0-chrome.zip` |
-| Edge | `ProxyFaMega-v2.5.0-edge.zip` |
-| Firefox | `ProxyFaMega-v2.5.0-firefox.xpi` (یا `…-firefox.zip`) |
-| همه + سورس | `ProxyFaMega-v2.5.0-all.zip` |
+| Chrome / Brave / Opera / Vivaldi | `ProxyFaMega-v2.6.0-chrome.zip` |
+| Edge | `ProxyFaMega-v2.6.0-edge.zip` |
+| Firefox | `ProxyFaMega-v2.6.0-firefox.xpi` (یا `…-firefox.zip`) |
+| همه + سورس | `ProxyFaMega-v2.6.0-all.zip` |
 
-**Chrome / Brave / Edge**
+#### گام ۱ — دانلود و باز کردن زیپ
 
-1. زیپ را باز کنید (یک پوشهٔ `ProxyFaMega-chrome` یا `ProxyFaMega-edge` می‌دهد)
-2. `chrome://extensions` را باز کنید و **Developer mode** را روشن کنید
-3. **Load unpacked** ← همان پوشه را انتخاب کنید
+1. از صفحهٔ [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) فایل مخصوص مرورگر خودتان را دانلود کنید
+2. روی زیپ راست‌کلیک کنید و **Extract / Extract All** بزنید (زیپ را باز نکنید و داخلش اجرا نکنید — اول استخراج!)
+3. جای پوشهٔ بیرون‌آمده را یادتان باشد (مثلاً `Downloads\ProxyFaMega-chrome`)
 
-**Firefox**
+#### گام ۲ — نصب در Chrome ،Brave ،Opera و Vivaldi (مرورگرهای کرومی)
 
-> چرا موقع نصب پیام «Firefox prevented this site from asking you to install software» می‌بینید؟ این پیام خطای برنامه نیست — فایرفاکس نصب افزونه از داخل صفحه‌های وب را به‌صورت پیش‌فرض مسدود می‌کند و افزونه‌های خارج از فروشگاه رسمی (AMO) را هم بدون امضا نمی‌پذیرد. راه درست نصب، از داخل تنظیمات خود فایرفاکس است، نه کشیدن فایل روی صفحه:
+1. در نوار آدرس تایپ کنید: `chrome://extensions` — در Brave: `brave://extensions` — در Opera: `opera://extensions` — در Vivaldi: `vivaldi://extensions`
+2. کلید **Developer mode** را روشن کنید (در کروم/برِیو بالا-راست یا از منوی چپ؛ در اوپرا/والدی نزدیک دکمه‌های بالای صفحه)
+3. دکمهٔ **Load unpacked** را بزنید و پوشهٔ استخراج‌شده را انتخاب کنید — تمام، افزونه نصب شد
+4. آیکون پازل نوار ابزار را بزنید و کنار ProxyFaMega روی 📌 بزنید تا همیشه در نوار دیده شود
 
-- **راه سریع (هر فایرفاکسی):**
+> اگر کروم بعد از راه‌اندازی مجدد، افزونه‌های Developer mode را خاموش کند فقط پیام می‌دهد — دوباره روشن کنید؛ تنظیمات و پروفایل‌های شما حفظ می‌شود.
+
+#### گام ۳ — نصب در Edge
+
+1. `edge://extensions` را باز کنید
+2. از ستون سمت چپ کلید **Developer mode** را روشن کنید
+3. **Load unpacked** ← پوشهٔ `ProxyFaMega-edge` را انتخاب کنید
+
+#### گام ۴ — نصب در Firefox
+
+> اگر با کلیک روی فایل `.xpi` پیام «Firefox prevented this site from asking you to install software» دیدید، نگران نباشید — این خطای برنامه نیست؛ فایرفاکس نصب افزونه از داخل صفحه‌های وب و افزونه‌های امضان‌نشدهٔ خارج از فروشگاه رسمی (AMO) را مسدود می‌کند. راه درست، نصب از داخل تنظیمات خود فایرفاکس است:
+
+- **راه سریع — هر نسخهٔ فایرفاکس (نصب موقت):**
   1. به `about:debugging#/runtime/this-firefox` بروید
-  2. **Load Temporary Add-on…** ← فایل `ProxyFaMega-v2.5.0-firefox.xpi` را انتخاب کنید (یا `manifest.json` داخل پوشهٔ بازشده)
-  3. افزونه تا باز شدن بعدی مرورگر فعال می‌ماند — بعد از ری‌استارت یک بار دیگر همان دو کلیک را انجام دهید
-- **نصب دائمی (فایرفاکس ESR / Developer / Nightly):**
+  2. **Load Temporary Add-on…** ← فایل `ProxyFaMega-v2.6.0-firefox.xpi` را انتخاب کنید (یا `manifest.json` داخل پوشهٔ استخراج‌شده)
+  3. افزونه تا بسته‌شدن مرورگر فعال می‌ماند — بعد از هر ری‌استارت، همین دو کلیک تکرار می‌شود
+- **نصب دائمی — فقط ESR / Developer / Nightly:**
   1. در `about:config` مقدار `xpinstall.signatures.required` را `false` کنید
   2. `about:addons` ← آیکون چرخ‌دنده ← **Install Add-on From File…** ← فایل `.xpi` را انتخاب کنید
-  3. با این روش افزونه دائمی نصب می‌شود و به‌روزرسانی خودکار بومی (`update_url`) هم فعال می‌شود
-- **فایرفاکس معمولی (نسخهٔ Release):** فقط روش موقت (بالای صفحه) کار می‌کند — محدودیت خود فایرفاکس برای افزونه‌های امضانشده است، نه چیزی در کنترل این پروژه. برای نصب دائمی امضاشده باید افزونه در فروشگاه AMO منتشر شود.
+  3. نصب دائمی است و به‌روزرسانی خودکار بومی مرورگر (`update_url`) هم فعال می‌شود
+- **فایرفاکس معمولی (نسخهٔ Release):** فقط روش موقت کار می‌کند — این محدودیت خود فایرفاکس برای افزونه‌های امضان‌شده است و ربطی به این پروژه ندارد؛ نصب دائمی نیازمند انتشار در فروشگاه AMO است.
+
+#### گام ۵ — به‌روزرسانی دستی (وقتی نسخهٔ جدید آمد)
+
+- **کروم / اج / کرومی‌ها:** پوشهٔ قدیمی را پاک کنید، زیپ جدید را همان‌جا استخراج کنید و در صفحهٔ افزونه‌ها دکمهٔ 🔄 (Reload) روی کارت ProxyFaMega را بزنید. راه راحت‌تر: وقتی بنر به‌روزرسانی داخل پاپ‌آپ ظاهر می‌شود، از همان‌جا زیپ جدید مرورگر خودتان را بگیرید.
+- **فایرفاکس:** در روش موقت فقط فایل جدید را دوباره Load کنید؛ در نصب دائمی، خود مرورگر از `update_url` به‌روز می‌کند.
+- تنظیمات، پروفایل‌ها و استثناها در حافظهٔ مرورگر ذخیره می‌شوند — با به‌روزرسانی از دست نمی‌روند.
 
 ### به‌روزرسانی خودکار
 
@@ -116,7 +140,7 @@ node test/logic_test.js && node test/background_smoke_test.js   # تست‌ها
 python3 scripts/build.py                                        # بیلد
 ```
 
-خروجی: `dist/ProxyFaMega-v2.5.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + بستهٔ کامل `-all.zip`.
+خروجی: `dist/ProxyFaMega-v2.6.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + بستهٔ کامل `-all.zip`.
 نیازمندی: Python 3.6+ و Node — بدون هیچ وابستگی خارجی.
 
 ### پیش‌نمایش بدون نصب (حالت دمو)
@@ -213,6 +237,8 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 
 **ProxyFaMega** is a browser proxy-profile manager: Persian-first, fully RTL, bilingual (Persian/English), with a compact, professional UI — and zero telemetry. A simpler, faster alternative to SwitchyOmega / ZeroOmega that ships ready-made profiles for Hiddify, v2rayN, NekoBox, Happ, Clash, Tor, Psiphon… and routes your browser traffic to your own local proxy client.
 
+> **v2.6.0 — profile-aware toolbar icon & a tighter popup:** the toolbar icon now shows the icon of the ACTIVE profile (same glyph and color — the v2rayN paper plane, the NekoBox cat…) so you can tell at a glance whether you are connected; Direct/System/Auto moved into the current-status card as one compact pill row; the per-site exception card became a single compact row; the whole panel got tighter so the profile list is visible without scrolling; and the donate heart now beats. A complete plain-language manual install guide for every browser was added to this README.
+>
 > **v2.5.0 — security center, timezone mask & the new popup:** the popup was rebuilt — a big on/off power switch, the VPN exit location (country, city, ISP and IP with a copy button), and a security center with a live connection-security score and leak checks (WebRTC, exit routing, timezone consistency); the **timezone mask** defeats sites that try to detect proxies (pages see the exit IP country's timezone, not your real one); update checks run on every browser start; the Vazirmatn font is now the ONLY font in the whole UI; a new minimal Font Awesome app icon that stays identical in every mode with no text on it; and a donate link.
 >
 > **v2.4.0 — security, Iran-direct, icons & auto-update:** full anti-leak hardening (WebRTC shield + kill switch + anti-tamper), the one-click "Iranian sites without proxy" mode (all `*.ir` + 24+ known Iranian services, with your own custom list), every icon replaced with Font Awesome 6 (bundled offline), a brand-new app icon, auto-update checks from GitHub (12-hourly + download banner in the popup), one-click exit-IP display, 100ri.ir credited as the creator everywhere, and the scary connection-test number bug fixed.
@@ -232,14 +258,15 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 
 ### Features
 
-- **Security center (new)** — a connection-security score ring plus live leak checks: WebRTC shield, kill switch, exit routing (is traffic really leaving through the proxy?) and timezone consistency — all at a glance in the popup
+- **Profile-aware toolbar icon (new)** — when a specific profile is active, the toolbar icon shows THAT profile's own glyph and color (painted live on a canvas); in direct/system mode it returns to the default app icon — never any text on it
+- **Security center** — a connection-security score ring plus live leak checks: WebRTC shield, kill switch, exit routing (is traffic really leaving through the proxy?) and timezone consistency — all at a glance in the popup
 - **Timezone mask (new)** — sites that try to detect proxies see the exit IP country's timezone instead of your real one; no inconsistent fingerprint left behind
 - **VPN exit location (new)** — exit country, city, ISP and IP right in the popup, with a copy button — exactly what websites see
 - **Per-site exceptions** ⭐ — while a fixed profile is active, pick any site to load direct or through a different profile; priority over auto-switch rules, plus one-click add for the current site from the popup
 - **Iran direct** — one click in the popup: every Iranian site (`.ir` domains + 24+ known services like Digikala, Aparat, Filimo…) loads directly in every mode — faster and saves proxy bandwidth; add your own domains too
 - **Security & anti-leak** — WebRTC shield (stops your real IP from leaking), kill switch (a dead proxy fails loudly instead of leaking traffic direct; a DOWN warning shows in the popup), remote DNS for Firefox SOCKS5, and settings that re-assert themselves if something tampers with them
 - **Auto-update from GitHub** — checked on every browser start and then every 6 hours; a newer release shows a download banner in the popup (the zip for YOUR browser) plus a notification; on Firefox the native `update_url` mechanism is wired up too
-- **Font Awesome 6 icons** — every UI and profile icon comes from Font Awesome Free (CC BY 4.0), fully offline; the app icon is minimal and identical in every mode, never any text on it
+- **Font Awesome 6 icons** — every UI and profile icon comes from Font Awesome Free (CC BY 4.0), fully offline; each profile keeps its own glyph and color, and that same glyph appears in the toolbar
 - **Profiles** — 10 ready-made profiles + unlimited custom ones (SOCKS5 / SOCKS4 / HTTP / HTTPS), connection test, right-click menu, in-popup search
 - **Auto switch** — domain / URL / regex rules with a live tester and 4 one-click presets, including "Iran direct, rest proxied"
 - **Pro backup** — AES-256-GCM encryption, automatic snapshots (up to 10), direct ZeroOmega / SwitchyOmega import, optional cross-device sync through your browser account
@@ -264,36 +291,57 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 | Tor | `9050` | SOCKS5 |
 | Psiphon | `8080` | HTTP |
 
-### Install
+### Install — the complete, plain-language guide for any browser
 
 Each browser has its own package in [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) — just grab the one you need:
 
 | Browser | File |
 |---|---|
-| Chrome / Brave | `ProxyFaMega-v2.5.0-chrome.zip` |
-| Edge | `ProxyFaMega-v2.5.0-edge.zip` |
-| Firefox | `ProxyFaMega-v2.5.0-firefox.xpi` (or `…-firefox.zip`) |
-| Everything + source | `ProxyFaMega-v2.5.0-all.zip` |
+| Chrome / Brave / Opera / Vivaldi | `ProxyFaMega-v2.6.0-chrome.zip` |
+| Edge | `ProxyFaMega-v2.6.0-edge.zip` |
+| Firefox | `ProxyFaMega-v2.6.0-firefox.xpi` (or `…-firefox.zip`) |
+| Everything + source | `ProxyFaMega-v2.6.0-all.zip` |
 
-**Chrome / Brave / Edge**
+#### Step 1 — download & unzip
 
-1. Unzip (you get a `ProxyFaMega-chrome` or `ProxyFaMega-edge` folder)
-2. Go to `chrome://extensions`, enable **Developer mode**
-3. **Load unpacked** ← select that folder
+1. Download the file for your browser from the [Releases](https://github.com/100ri-ir/ProxyFaMega/releases) page
+2. Right-click the zip → **Extract / Extract All** (do NOT run anything from inside the zip — extract first)
+3. Remember where the folder landed (e.g. `Downloads\ProxyFaMega-chrome`)
 
-**Firefox**
+#### Step 2 — Chrome, Brave, Opera & Vivaldi (Chromium browsers)
 
-> Why does Firefox show "Firefox prevented this site from asking you to install software"? That is not a bug in the extension — Firefox blocks add-on installs triggered from web pages by default, and refuses unsigned add-ons that do not come from the official store (AMO). The right way to install is from inside Firefox itself, not by dragging the file onto a page:
+1. Type in the address bar: `chrome://extensions` — Brave: `brave://extensions` — Opera: `opera://extensions` — Vivaldi: `vivaldi://extensions`
+2. Turn on **Developer mode** (top-right, or in the left menu on newer Chrome)
+3. Click **Load unpacked** and select the extracted folder — done, the extension is installed
+4. Click the puzzle icon in the toolbar and hit 📌 next to ProxyFaMega so it stays visible
 
-- **Quick way (any Firefox):**
+> If Chrome turns Developer-mode extensions off after a restart it only shows a warning — just turn Developer mode back on; your settings and profiles are kept.
+
+#### Step 3 — Edge
+
+1. Open `edge://extensions`
+2. Turn on **Developer mode** in the left column
+3. **Load unpacked** ← select the `ProxyFaMega-edge` folder
+
+#### Step 4 — Firefox
+
+> If clicking the `.xpi` shows "Firefox prevented this site from asking you to install software" — nothing is broken. Firefox blocks add-on installs triggered from web pages and unsigned add-ons from outside the official store (AMO). The right way is from inside Firefox itself:
+
+- **Quick way — any Firefox (temporary):**
   1. Go to `about:debugging#/runtime/this-firefox`
-  2. **Load Temporary Add-on…** ← pick the `ProxyFaMega-v2.5.0-firefox.xpi` file (or `manifest.json` inside the unzipped folder)
-  3. The extension stays active until the next browser restart — after a restart, just do the same two clicks again
-- **Permanent install (Firefox ESR / Developer / Nightly):**
+  2. **Load Temporary Add-on…** ← pick the `ProxyFaMega-v2.6.0-firefox.xpi` (or `manifest.json` inside the unzipped folder)
+  3. The extension stays active until the browser closes — after a restart, repeat the same two clicks
+- **Permanent install (ESR / Developer / Nightly only):**
   1. In `about:config`, set `xpinstall.signatures.required` to `false`
   2. `about:addons` ← gear icon ← **Install Add-on From File…** ← pick the `.xpi`
-  3. With this route the install is permanent and the native auto-update mechanism (`update_url`) is active too
+  3. The install is permanent and the native auto-update (`update_url`) is active too
 - **Regular Firefox (Release):** only the temporary route works — that is Firefox's own restriction for unsigned add-ons, not something this project controls. A permanently-signed install would require publishing on the AMO store.
+
+#### Step 5 — updating manually
+
+- **Chrome / Edge / Chromium browsers:** delete the old folder, extract the new zip in its place and hit the 🔄 (Reload) button on the ProxyFaMega card in the extensions page. Even easier: when the update banner appears in the popup, grab the new zip for your browser right from there.
+- **Firefox:** temporary install — just Load the new file again; permanent install — the browser updates itself through `update_url`.
+- Settings, profiles and exceptions live in the browser's storage — they survive updates.
 
 ### Auto-update
 
@@ -310,7 +358,7 @@ node test/logic_test.js && node test/background_smoke_test.js   # tests
 python3 scripts/build.py                                        # build
 ```
 
-Output: `dist/ProxyFaMega-v2.5.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + the full `-all.zip` bundle.
+Output: `dist/ProxyFaMega-v2.6.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + the full `-all.zip` bundle.
 Requirements: Python 3.6+ and Node — no external dependencies.
 
 ### Preview without installing (demo mode)

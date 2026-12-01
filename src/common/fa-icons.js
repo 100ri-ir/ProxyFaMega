@@ -134,3 +134,64 @@ function faIcon(name, size, cls) {
     '" viewBox="' + g.v + '" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">' +
     '<path d="' + g.d + '"/></svg>';
 }
+
+/* v2.6 — paint a profile glyph on the brand squircle and return ImageData
+   for chrome.action.setIcon({ imageData }). Works in the MV3 service worker
+   (OffscreenCanvas + Path2D), in the Firefox background page and in normal
+   pages; returns null whenever the environment can't paint (Node smoke tests,
+   very old engines) — callers then keep the default icon. */
+function faIconImageData(name, size, gradId) {
+  try {
+    var g = FA_ICONS[name] || FA_ICONS.globe;
+    var grad = (typeof gradById === 'function') ? gradById(gradId) : null;
+    var c1 = (grad && grad.colors && grad.colors[0]) || '#1D4ED8';
+    var c2 = (grad && grad.colors && grad.colors[1]) || '#1E3A8A';
+
+    var cv, ctx;
+    if (typeof OffscreenCanvas !== 'undefined') {
+      cv = new OffscreenCanvas(size, size);
+    } else if (typeof document !== 'undefined' && document.createElement) {
+      cv = document.createElement('canvas');
+      cv.width = size; cv.height = size;
+    } else {
+      return null; /* no canvas here (e.g. Node) */
+    }
+    ctx = cv.getContext('2d');
+    if (!ctx || typeof Path2D === 'undefined') return null;
+
+    /* squircle background — same look as assets/icons (diagonal gradient) */
+    var r = size * 0.225;
+    var lg = ctx.createLinearGradient(0, 0, size, size);
+    lg.addColorStop(0, c1);
+    lg.addColorStop(1, c2);
+    ctx.beginPath();
+    /* rounded rect (kept compatible everywhere) */
+    ctx.moveTo(r, 0);
+    ctx.lineTo(size - r, 0);
+    ctx.arcTo(size, 0, size, r, r);
+    ctx.lineTo(size, size - r);
+    ctx.arcTo(size, size, size - r, size, r);
+    ctx.lineTo(r, size);
+    ctx.arcTo(0, size, 0, size - r, r);
+    ctx.lineTo(0, r);
+    ctx.arcTo(0, 0, r, 0, r);
+    ctx.closePath();
+    ctx.fillStyle = lg;
+    ctx.fill();
+
+    /* the glyph, centered and scaled into the safe area */
+    var vb = (g.v || '0 0 512 512').split(' ');
+    var vw = parseFloat(vb[2]) || 512, vh = parseFloat(vb[3]) || 512;
+    var k = (size * 0.58) / Math.max(vw, vh);
+    ctx.save();
+    ctx.translate((size - vw * k) / 2, (size - vh * k) / 2);
+    ctx.scale(k, k);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill(new Path2D(g.d));
+    ctx.restore();
+
+    return ctx.getImageData(0, 0, size, size);
+  } catch (e) {
+    return null;
+  }
+}

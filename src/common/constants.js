@@ -3,7 +3,7 @@
 
 var PFM = {
   NAME: 'ProxyFaMega',
-  VERSION: '2.5.0',
+  VERSION: '2.6.0',
   KEY_STATE: 'pfm:state',
   KEY_SNAPSHOTS: 'pfm:snapshots',
   KEY_UPDATE: 'pfm:update',

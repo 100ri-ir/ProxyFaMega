@@ -63,15 +63,14 @@
     hero.className = 'hero' + (proxied ? '' : ' off');
 
     var tile = info.profile
-      ? '<span class="hero-icon" style="background:' + gradCss(info.profile.color) + '">' + icon(migrateProfileIcon(info.profile.icon), 20) + '</span>'
-      : '<span class="hero-icon mode-icon">' + icon(info.svg || 'circle-info', 20) + '</span>';
+      ? '<span class="hero-icon" style="background:' + gradCss(info.profile.color) + '">' + icon(migrateProfileIcon(info.profile.icon), 17) + '</span>'
+      : '<span class="hero-icon mode-icon">' + icon(info.svg || 'circle-info', 17) + '</span>';
 
     var top = $('heroTop');
     top.innerHTML =
       tile +
       '<div class="hero-body">' +
-        '<div class="hero-label">' + escapeHtml(i18n.t('popup.current')) + '</div>' +
-        '<div class="hero-name">' + escapeHtml(info.label) + '</div>' +
+        '<div class="hero-name" title="' + escapeHtml(i18n.t('popup.current') + ' — ' + info.label) + '">' + escapeHtml(info.label) + '</div>' +
         '<div class="hero-sub">' + escapeHtml(info.sub || '') + '</div>' +
       '</div>' +
       '<label class="toggle big power" title="' + escapeHtml(proxied ? i18n.t('popup.powerOn') : i18n.t('popup.powerOff')) + '">' +
@@ -80,6 +79,7 @@
     $('powerTog').onchange = function (e) { powerSwitch(e.target.checked); };
 
     renderMeta();
+    renderModes();
     renderDown();
   }
 
@@ -296,6 +296,9 @@
      MODES / IRAN / SITE / LIST
      ================================================================ */
   function renderModes() {
+    /* v2.6: the Direct / System / Auto segment lives INSIDE the hero (the
+       current-status card) as a compact pill row — one line, no separate
+       section, so the profile list gets its space back. */
     var modes = [
       { id: 'direct', icon: 'ban', key: 'mode.direct' },
       { id: 'system', icon: 'desktop', key: 'mode.system' },
@@ -306,7 +309,8 @@
     modes.forEach(function (m) {
       var b = document.createElement('button');
       b.className = (S.applied && S.mode === m.id) ? 'on' : '';
-      b.innerHTML = icon(m.icon, 13) + '<span></span>';
+      b.title = i18n.t(m.key);
+      b.innerHTML = icon(m.icon, 10) + '<span></span>';
       b.querySelector('span').textContent = i18n.t(m.key);
       b.onclick = function () { switchTo(m.id); };
       seg.appendChild(b);
@@ -332,13 +336,13 @@
     };
 
     row.appendChild(tog);
+    /* v2.6: slim one-line row — the long description moved into the tooltip */
     var body = document.createElement('div');
     body.className = 'iran-body';
+    body.title = i18n.t('popup.iranHint');
     body.innerHTML =
-      '<div class="iran-title">' + icon('flag', 13) + '<span></span></div>' +
-      '<div class="iran-desc"></div>';
-    body.querySelector('.iran-title span').textContent = i18n.t('popup.iranDirect');
-    body.querySelector('.iran-desc').textContent = i18n.t('popup.iranHint');
+      '<div class="iran-title">' + icon('flag', 12) + '<span></span></div>';
+    body.querySelector('span').textContent = i18n.t('popup.iranDirect');
     row.appendChild(body);
   }
 
@@ -367,34 +371,38 @@
     };
   }
 
-  /* ---------------- this-site card (quick per-site exception) ---------------- */
+  /* ---------------- this-site card (v2.6: ONE compact row) ----------------
+     globe + host + [exception chip] + route select + save — everything the
+     old 3-row card did, on a single line. The hint lives in the tooltip. */
   function renderSiteCard() {
     var card = $('siteCard');
     if (!TAB || !TAB.host || !S.profiles.length) { card.hidden = true; card.innerHTML = ''; return; }
     card.hidden = false;
 
     var d = decideForUrl(S, TAB.url, TAB.host);
-    var prof = d.action !== 'direct' ? findProfile(S, d.action) : null;
-    var routeLabel = prof ? prof.name : i18n.t('mode.direct');
 
     var existing = (S.exceptions && S.exceptions.rules || []).filter(function (r) {
       return r.enabled && r.type === 'domain' && (r.pattern === TAB.host || r.pattern === '*.' + TAB.host || r.pattern === TAB.rootHost || r.pattern === '*.' + TAB.rootHost);
     })[0];
 
+    /* the select opens on the CURRENT effective route for this site */
+    var current = existing ? existing.action : d.action;
+    if (current !== 'direct' && !findProfile(S, current)) current = 'direct';
+
     var sel = document.createElement('select');
     sel.className = 'select site-sel';
-    sel.appendChild(new Option(i18n.t('auto.direct'), 'direct', true, true));
+    sel.title = i18n.t('popup.excHint');
+    sel.appendChild(new Option(i18n.t('auto.direct'), 'direct', true, current === 'direct'));
     S.profiles.forEach(function (p) {
-      sel.appendChild(new Option(p.name, p.id, false, p.id === (existing && existing.action)));
+      sel.appendChild(new Option(p.name, p.id, false, p.id === current));
     });
-    if (existing && existing.action !== 'direct') sel.value = existing.action;
+    sel.value = current;
 
     var addBtn = document.createElement('button');
     addBtn.className = 'btn btn-primary btn-xs site-btn';
-    addBtn.innerHTML = icon('plus', 11) + '<span></span>';
-    addBtn.querySelector('span').textContent = i18n.t('popup.excAdd');
-
-    function doSave() {
+    addBtn.title = i18n.t('popup.excAdd');
+    addBtn.innerHTML = icon(existing ? 'arrow-rotate-right' : 'plus', 11);
+    addBtn.onclick = function () {
       var pattern = '*.' + TAB.rootHost;
       sendMsg({ type: 'update-state', mutator: { addException: { pattern: pattern, action: sel.value } } }).then(function (res) {
         if (res && res.ok && res.state) {
@@ -403,15 +411,14 @@
           toast(i18n.t('popup.excSaved'));
         }
       });
-    }
-    addBtn.onclick = doSave;
+    };
 
     var rmBtn = null;
     if (existing) {
       rmBtn = document.createElement('button');
-      rmBtn.className = 'btn-icon danger';
+      rmBtn.className = 'btn-icon danger site-rm';
       rmBtn.title = i18n.t('profiles.delete');
-      rmBtn.innerHTML = icon('xmark', 12);
+      rmBtn.innerHTML = icon('xmark', 11);
       rmBtn.onclick = function () {
         sendMsg({ type: 'update-state', mutator: { removeExceptionId: existing.id } }).then(function (res) {
           if (res && res.ok && res.state) {
@@ -424,28 +431,19 @@
     }
 
     card.innerHTML = '';
-    var head = document.createElement('div');
-    head.className = 'site-head';
-    head.innerHTML =
-      '<span class="site-globe">' + icon('globe', 13) + '</span>' +
-      '<span class="site-label">' + escapeHtml(i18n.t('popup.thisSite')) + '</span>' +
-      '<span class="site-host" title="' + escapeHtml(TAB.host) + '">' + escapeHtml(TAB.host) + '</span>' +
-      (d.reason === 'iran' ? '<span class="chip chip-ok site-chip">' + escapeHtml(i18n.t('iran.chip')) + '</span>' : '') +
-      (existing ? '<span class="chip chip-ok site-chip">' + escapeHtml(i18n.t('popup.excActive')) + '</span>' : '') +
-      '<span class="chip site-chip route-chip">' + escapeHtml(routeLabel) + '</span>';
-    card.appendChild(head);
+    card.title = i18n.t('popup.excHint');
 
     var row = document.createElement('div');
     row.className = 'site-row';
+    row.innerHTML =
+      '<span class="site-globe">' + icon('globe', 12) + '</span>' +
+      '<span class="site-host" title="' + escapeHtml(TAB.host) + '">' + escapeHtml(TAB.host) + '</span>' +
+      (d.reason === 'iran' ? '<span class="chip chip-ok site-chip">' + escapeHtml(i18n.t('iran.chip')) + '</span>' : '') +
+      (existing ? '<span class="chip chip-ok site-chip">' + escapeHtml(i18n.t('popup.excActive')) + '</span>' : '');
     row.appendChild(sel);
     row.appendChild(addBtn);
     if (rmBtn) row.appendChild(rmBtn);
     card.appendChild(row);
-
-    var hint = document.createElement('div');
-    hint.className = 'site-hint';
-    hint.textContent = i18n.t('popup.excHint');
-    card.appendChild(hint);
   }
 
   function renderList(filter) {
@@ -486,7 +484,6 @@
   function UI_renderAll() {
     document.documentElement.dir = i18n.lang() === 'fa' ? 'rtl' : 'ltr';
     renderHero();
-    renderModes();
     renderIranRow();
     renderUpdBanner();
     renderSiteCard();

@@ -15,8 +15,8 @@ body {
   display: flex;
   flex-direction: column;
   max-height: 600px;
-  padding: 9px 10px;
-  gap: 7px;
+  padding: 8px 9px;
+  gap: 6px;
 }
 
 /* ---------- header ---------- */
@@ -43,6 +43,21 @@ body {
 }
 .pop-donate { color: #E11D48; }
 .pop-donate:hover { color: #fff; background: #E11D48; border-color: #E11D48; }
+/* v2.6: the donate heart beats — a gentle double-thump heartbeat */
+.pop-donate svg {
+  animation: heartbeat 1.7s ease-in-out infinite;
+}
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  10% { transform: scale(1.18); }
+  20% { transform: scale(1); }
+  32% { transform: scale(1.26); }
+  44% { transform: scale(1); }
+}
+.pop-donate:hover svg { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pop-donate svg { animation: none; }
+}
 
 /* ---------- update banner ---------- */
 .upd-banner {
@@ -66,8 +81,8 @@ body {
 /* ---------- hero (status banner) ---------- */
 .hero {
   position: relative;
-  border-radius: 13px;
-  padding: 10px 11px 9px;
+  border-radius: 12px;
+  padding: 8px 9px 8px;
   background: linear-gradient(135deg, var(--a3) 0%, var(--a1) 55%, var(--a2) 100%);
   color: #fff;
   overflow: hidden;
@@ -99,9 +114,9 @@ body {
   z-index: 1;
 }
 .hero-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -111,17 +126,16 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
 .hero-body { flex: 1; min-width: 0; }
-.hero-label { font-size: 0.6rem; font-weight: 600; opacity: 0.75; }
 .hero-name {
-  font-size: 0.98rem;
+  font-size: 0.94rem;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .hero-sub {
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   opacity: 0.78;
   direction: ltr;
   text-align: start;
@@ -150,7 +164,7 @@ html[dir="rtl"] .hero-sub { text-align: right; }
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
   position: relative;
   z-index: 1;
   flex-wrap: nowrap;
@@ -159,9 +173,9 @@ html[dir="rtl"] .hero-sub { text-align: right; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.64rem;
+  font-size: 0.63rem;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 2.5px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -200,33 +214,74 @@ html[dir="rtl"] .hero-sub { text-align: right; }
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 7px;
-  font-size: 0.64rem;
+  margin-top: 6px;
+  font-size: 0.63rem;
   font-weight: 800;
   color: #fff;
   background: rgba(220, 38, 38, 0.92);
   border-radius: 7px;
-  padding: 4px 9px;
+  padding: 3px 9px;
   width: fit-content;
   position: relative;
   z-index: 1;
   animation: fadeUp 0.25s ease both;
 }
 
+/* ---------- in-hero mode segment (v2.6) ----------
+   Direct / System / Auto moved INSIDE the status card as one slim pill row —
+   same buttons, a fraction of the space. */
+.hseg {
+  display: flex;
+  gap: 3px;
+  margin-top: 7px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  position: relative;
+  z-index: 1;
+}
+.hseg button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2.5px 4px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.hseg button svg { flex: none; opacity: 0.85; }
+.hseg button:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.hseg button.on {
+  background: #fff;
+  color: var(--a1);
+  font-weight: 800;
+}
+.hseg button.on svg { opacity: 1; }
+
 /* ---------- security center (compact, expandable) ---------- */
 .sc-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 10px;
+  border-radius: 11px;
+  padding: 6px 9px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
   flex: none;
   box-shadow: 0 1px 2px var(--shadow);
 }
-.sc-head { display: flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
-.sc-ring { position: relative; width: 34px; height: 34px; flex: none; }
+.sc-head { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.sc-ring { position: relative; width: 32px; height: 32px; flex: none; }
 .sc-ring svg { transform: rotate(-90deg); display: block; }
 .sc-ring .track { stroke: var(--surface2); }
 .sc-ring .val { stroke: var(--ok); transition: stroke 0.4s ease; }
@@ -249,14 +304,14 @@ html[dir="rtl"] .hero-sub { text-align: right; }
 .sc-card.open .sc-arrow { transform: rotate(180deg); }
 
 /* compact state chips — the at-a-glance security summary */
-.sc-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .sc-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1.5px 8px 1.5px 6px;
+  padding: 1px 7px 1px 6px;
   border-radius: 999px;
-  font-size: 0.61rem;
+  font-size: 0.6rem;
   font-weight: 700;
   background: var(--surface2);
   border: 1px solid var(--border);
@@ -311,67 +366,63 @@ html[data-mode="dark"] .sc-chip.bad { color: #F87171; }
 }
 html[dir="ltr"] .sc-row .sc-note { text-align: right; }
 
-/* ---------- mode segmented ---------- */
-#modeSeg { flex: none; }
-#modeSeg button { font-size: 0.74rem; padding: 5px 5px; }
+/* ---------- mode segmented (now inside the hero — see .hseg) ----------
+   #modeSeg keeps its id for scripts/tests but renders as .hseg. */
 
-/* ---------- Iran-direct toggle row ---------- */
+/* ---------- Iran-direct toggle row (v2.6: slim one-liner) ---------- */
 .iran-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
+  gap: 8px;
+  padding: 4px 9px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 10px;
   flex: none;
   cursor: default;
 }
-.iran-row .toggle { width: 34px; height: 19px; }
-.iran-row .toggle .track::after { width: 13px; height: 13px; }
-.iran-row .toggle input:checked + .track::after { transform: translateX(-15px); }
-html[dir="ltr"] .iran-row .toggle input:checked + .track::after { transform: translateX(15px); }
+.iran-row .toggle { width: 32px; height: 18px; }
+.iran-row .toggle .track::after { width: 12px; height: 12px; }
+.iran-row .toggle input:checked + .track::after { transform: translateX(-14px); }
+html[dir="ltr"] .iran-row .toggle input:checked + .track::after { transform: translateX(14px); }
 .iran-body { flex: 1; min-width: 0; }
 .iran-title {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--text);
 }
 .iran-title svg { color: var(--a1); flex: none; }
-.iran-desc { font-size: 0.62rem; color: var(--muted); line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- this-site card ---------- */
+/* ---------- this-site card (v2.6: ONE compact row) ---------- */
 .site-card {
   background: var(--surface2);
   border: 1px solid var(--border);
-  border-radius: 11px;
-  padding: 8px 10px;
+  border-radius: 10px;
+  padding: 4px 7px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
   flex: none;
 }
-.site-head { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+.site-row { display: flex; gap: 5px; align-items: center; min-width: 0; }
 .site-globe { color: var(--muted); display: inline-flex; flex: none; }
-.site-label { font-size: 0.62rem; color: var(--muted); font-weight: 600; flex: none; }
 .site-host {
-  font-size: 0.73rem;
+  font-size: 0.7rem;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
-  min-width: 90px;
+  min-width: 70px;
+  direction: ltr;
 }
-.site-chip { flex: none; font-size: 0.6rem; padding: 0 6px; }
-.route-chip { background: var(--a1-soft); color: var(--a1); border-color: transparent; }
-.site-row { display: flex; gap: 5px; align-items: center; }
-.site-sel { flex: 1; min-width: 0; width: auto; font-size: 0.75rem; padding: 4px 8px; }
-.site-btn { flex: none; }
-.site-hint { font-size: 0.6rem; color: var(--muted); line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.site-chip { flex: none; font-size: 0.57rem; padding: 0 5px; }
+.site-sel { flex: none; width: auto; max-width: 118px; min-width: 72px; font-size: 0.68rem; padding: 2px 6px; border-radius: 7px; }
+.site-btn { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.site-rm { width: 24px; height: 24px; flex: none; }
 
 /* ---------- search ---------- */
 .search-wrap { position: relative; flex: none; }
@@ -383,7 +434,7 @@ html[dir="ltr"] .iran-row .toggle input:checked + .track::after { transform: tra
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-height: 56px;
   padding: 1px 1px 3px;
   scrollbar-gutter: stable;
@@ -394,8 +445,8 @@ html[dir="ltr"] .iran-row .toggle input:checked + .track::after { transform: tra
   gap: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 9px;
+  border-radius: 9px;
+  padding: 4px 8px;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
   animation: fadeUp 0.2s ease both;
@@ -407,15 +458,16 @@ html[dir="ltr"] .iran-row .toggle input:checked + .track::after { transform: tra
   background: var(--a1-soft);
   border-color: var(--a1);
 }
+.pitem .avatar { width: 26px; height: 26px; border-radius: 8px; }
 .pitem .p-info { flex: 1; min-width: 0; }
-.pitem .p-name { font-weight: 700; font-size: 0.82rem; display: flex; align-items: center; gap: 6px; }
-.pitem .p-name .chip { font-size: 0.57rem; padding: 0 5px; }
-.pitem .p-addr { font-size: 0.64rem; color: var(--muted); direction: ltr; text-align: start; font-family: 'Vazirmatn', sans-serif; }
+.pitem .p-name { font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; gap: 6px; }
+.pitem .p-name .chip { font-size: 0.55rem; padding: 0 5px; }
+.pitem .p-addr { font-size: 0.62rem; color: var(--muted); direction: ltr; text-align: start; font-family: 'Vazirmatn', sans-serif; }
 html[dir="rtl"] .pitem .p-addr { text-align: right; }
 .pitem .p-check {
-  width: 21px;
-  height: 21px;
-  border-radius: 7px;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
   background: var(--a1);
   color: #fff;
   display: flex;
@@ -436,7 +488,7 @@ html[dir="rtl"] .pitem .p-addr { text-align: right; }
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 2px 0;
+  padding: 5px 2px 0;
   border-top: 1px solid var(--border);
   flex: none;
 }

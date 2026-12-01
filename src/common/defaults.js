@@ -10,7 +10,7 @@ function defaultProfiles() {
     },
     {
       id: 'v2rayn', name: 'v2rayN / V2Ray', protocol: 'socks5', host: '127.0.0.1', port: 10808,
-      color: 'g1', icon: 'rocket', builtIn: true,
+      color: 'g1', icon: 'paper-plane', builtIn: true,
       desc: { fa: 'پورت SOCKS پیش‌فرض v2rayN و هسته Xray — پورت HTTP آن 10809', en: 'v2rayN / Xray core default SOCKS port (HTTP: 10809)' },
     },
     {

@@ -60,6 +60,7 @@ function applyAll() {
   if (!state) return;
   applyProxy();
   clearBadgeOnce();
+  updateToolbarIcon();
   rebuildMenus();
   applyPrivacy();
   ensureAlarms();
@@ -152,14 +153,61 @@ function applyPrivacy() {
 }
 
 /* ---------------- toolbar icon ----------------
-   v2.5: the icon is IDENTICAL in every mode and carries no text — the user
-   asked for exactly that. We only clear a badge that v2.4 may have left. */
+   v2.6: the icon ANSWERS "am I connected?" — when a specific profile is
+   active, the toolbar shows THAT profile's own glyph painted live on the
+   brand squircle (canvas -> imageData); any other mode (direct / system /
+   auto-without-profile / off) shows the default ProxyFaMega icon.
+   Still NO text badge — glyphs only. */
 function clearBadgeOnce() {
   if (badgeCleared) return;
   badgeCleared = true;
   try {
     badgeApi.setBadgeText({ text: '' });
   } catch (e) { /* ignore */ }
+}
+
+var lastIconKey = ''; /* debounce repaints between state changes */
+
+function activeIconProfile(st) {
+  if (!st || !st.applied) return null;
+  if (st.mode === 'profile') return findProfile(st, st.currentProfileId);
+  if (st.mode === 'auto' && st.autoSwitch) {
+    var da = st.autoSwitch.defaultAction;
+    if (da && da !== 'direct' && da !== 'system') return findProfile(st, da);
+  }
+  return null;
+}
+
+function updateToolbarIcon() {
+  try {
+    var p = activeIconProfile(state);
+    var key = p ? ('p:' + p.id + ':' + migrateProfileIcon(p.icon) + ':' + p.color)
+                : 'default';
+    if (key === lastIconKey) return;
+    lastIconKey = key;
+    if (!p || typeof faIconImageData !== 'function') {
+      badgeApi.setIcon({ path: {
+        16: 'assets/icons/icon16.png',
+        32: 'assets/icons/icon32.png',
+        48: 'assets/icons/icon48.png',
+        128: 'assets/icons/icon128.png',
+      } });
+      return;
+    }
+    var sizes = [16, 32, 128];
+    var imgs = {};
+    var ok = true;
+    for (var i = 0; i < sizes.length; i++) {
+      var d = faIconImageData(migrateProfileIcon(p.icon), sizes[i], p.color);
+      if (!d) { ok = false; break; }
+      imgs[sizes[i]] = d;
+    }
+    if (!ok || !badgeApi.setIcon) {
+      lastIconKey = '';
+      return;
+    }
+    badgeApi.setIcon({ imageData: imgs });
+  } catch (e) { /* keep whatever icon is set */ }
 }
 
 /* ---------------- context menus ---------------- */
