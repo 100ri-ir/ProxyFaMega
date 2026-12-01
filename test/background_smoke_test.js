@@ -60,9 +60,10 @@ function makeWorker(opts) {
       sync: storageArea,
       onChanged: { addListener: fn => listeners.storageOnChanged.push(fn) },
     },
-    proxy: { settings: { set(value, cb) { captured.lastProxy = value; if (cb) Promise.resolve().then(() => cb()); } } },
+    proxy: { settings: { set(value, cb) { captured.lastProxy = value; if (cb) Promise.resolve().then(() => cb()); }, onChange: { addListener: fn => (listeners.proxyOnChanged = (listeners.proxyOnChanged || []).concat(fn)) } } },
+    privacy: { network: { webRTCIPHandlingPolicy: { set(v, cb) { captured.webRtc = v; if (cb) Promise.resolve().then(() => cb()); } } } },
     alarms: { create(name, spec) { captured.alarms.push({ name, spec }); }, onAlarm: { addListener: fn => listeners.onAlarm = (listeners.onAlarm || []).concat(fn) } },
-    notifications: { create(o, cb) { captured.notifications.push(o); if (cb) Promise.resolve().then(() => cb()); } },
+    notifications: { create(a, b, c) { captured.notifications.push(b || a); const cb = c || (typeof b === 'function' ? b : null); if (cb) Promise.resolve().then(() => cb()); } },
     contextMenus: {
       removeAll(cb) { if (cb) Promise.resolve().then(() => cb()); },
       create(spec) { },
@@ -83,9 +84,11 @@ function makeWorker(opts) {
       if (key.indexOf(k) === 0) {
         const r = routes[k];
         const o = typeof r === 'function' ? r(url, init) : r;
+        if (o.reject) return Promise.reject(new TypeError('Failed to fetch (simulated net error)'));
         return Promise.resolve({
           status: o.status || 200,
           text: () => Promise.resolve(o.body || ''),
+          json: () => Promise.resolve(JSON.parse(o.body || 'null')),
           headers: { get: n => (o.headers || {})[n] != null ? String(o.headers[n]) : null },
         });
       }
@@ -113,7 +116,7 @@ function makeWorker(opts) {
   vm.runInContext(fs.readFileSync(path.join(SRC, 'background/chromium.js'), 'utf8'), sandbox, { filename: 'background/chromium.js' });
 
   return {
-    sandbox, captured, storage, listeners,
+    sandbox, captured, storage, listeners, routes,
     message(msg) {
       return new Promise(resolve => {
         let replied = false;
@@ -130,7 +133,7 @@ function makeWorker(opts) {
 async function main() {
   console.log('— background service worker (chromium.js, full load) —');
 
-  /* a fresh install: no alarms, the module is gone */
+  /* a fresh install: exactly the two v2.4 alarms (update check + watchdog) */
   const w = makeWorker({
     routes: {
       'GET https://www.gstatic.com/generate_204': { status: 204, body: '' },
@@ -139,8 +142,15 @@ async function main() {
   for (const fn of w.listeners.onStartup) fn();
   await new Promise(r => setTimeout(r, 250));
 
-  ok(w.captured.alarms.length === 0, 'no alarm is created (the VPN renewal alarm is gone with the module)');
-  ok(!(w.listeners.onAlarm && w.listeners.onAlarm.length), 'no alarm listener is registered');
+  const alarmNames = [...new Set(w.captured.alarms.map(a => a.name))].sort(); /* real chrome.alarms replaces by name */
+  ok(alarmNames.length === 2 && alarmNames[0] === 'pfm-update' && alarmNames[1] === 'pfm-watch',
+    'exactly two alarms: pfm-update + pfm-watch (VPN renewal alarm stays gone)');
+  const updAlarm = w.captured.alarms.find(a => a.name === 'pfm-update');
+  const watchAlarm = w.captured.alarms.find(a => a.name === 'pfm-watch');
+  ok(updAlarm && updAlarm.spec.periodInMinutes === 720, 'update check runs every 12 hours');
+  ok(watchAlarm && watchAlarm.spec.periodInMinutes === 2, 'kill-switch watchdog probes every 2 minutes');
+  ok(w.listeners.onAlarm && w.listeners.onAlarm.length === 1, 'one alarm listener is registered');
+  ok(w.captured.webRtc && w.captured.webRtc.value === 'disable_non_proxied_udp', 'WebRTC shield applies disable_non_proxied_udp at startup');
 
   /* message routing: the classic messages still work */
   const res1 = await w.message({ type: 'get-state' });
@@ -152,13 +162,21 @@ async function main() {
   const resL = await w.message({ type: 'test-latency' });
   ok(resL && resL.ok === true && typeof resL.ms === 'number', 'the latency test works through the router');
 
-  /* the proxy switch still drives chrome.proxy */
+  /* the proxy switch still drives chrome.proxy — with Iran-direct ON (default)
+     a fixed profile routes via PAC so Iranian sites can go direct */
   const res5 = await w.message({ type: 'switch', mode: 'profile', profileId: 'hiddify' });
   ok(res5 && res5.ok === true, 'switching to a profile works');
-  const pv = w.captured.lastProxy && w.captured.lastProxy.value;
+  let pv = w.captured.lastProxy && w.captured.lastProxy.value;
+  ok(pv && pv.mode === 'pac_script' && pv.pacScript.data.includes('digikala.com'),
+    'Iran direct (default ON) -> fixed profile routes through PAC with Iranian domains direct');
+
+  /* Iran direct OFF -> classic fixed_servers pointing at the SOCKS port */
+  const resIr = await w.message({ type: 'update-state', mutator: { setSetting: { key: 'iranDirect', value: false } } });
+  ok(resIr && resIr.ok === true && resIr.state.settings.iranDirect === false, 'the popup can toggle iranDirect off via update-state');
+  pv = w.captured.lastProxy && w.captured.lastProxy.value;
   ok(pv && pv.mode === 'fixed_servers' &&
     pv.rules.singleProxy.host === '127.0.0.1' && pv.rules.singleProxy.port === 12334 && pv.rules.singleProxy.scheme === 'socks5',
-    'the browser proxy is pointed at the Hiddify SOCKS port 12334');
+    'with Iran OFF and no exceptions, the browser proxy points at the Hiddify SOCKS port 12334 (fixed_servers)');
 
   /* per-site exceptions: a fixed profile WITH exceptions switches to PAC routing */
   const wExc = makeWorker({
@@ -200,7 +218,7 @@ async function main() {
   ok(resBack && resBack.ok === true, 'switching back to a profile works');
   const pv2 = w.captured.lastProxy && w.captured.lastProxy.value;
   ok(pv2 && pv2.mode === 'fixed_servers' && pv2.rules.singleProxy.port === 9050,
-    'with no exceptions the plain fixed_servers mode is used (Tor 9050)');
+    'with no exceptions and Iran OFF the plain fixed_servers mode is used (Tor 9050)');
 
   /* the popup quick-exception mutation message round-trips */
   const resExc = await w.message({ type: 'update-state', mutator: { addException: { pattern: '*.aparat.com', action: 'direct' } } });
@@ -232,6 +250,115 @@ async function main() {
   for (const fn of w3.listeners.onInstalled) fn({ reason: 'update' });
   await new Promise(r => setTimeout(r, 400));
   ok(w3.storage['pfm:arman'] === undefined, 'legacy VPN data (pfm:arman) is purged on extension update');
+
+  /* ---- v2.4: GitHub update checker ---- */
+  const wUpd = makeWorker({
+    storage: {
+      'pfm:state': { applied: true, mode: 'profile', currentProfileId: 'hiddify', settings: { lang: 'fa', notifications: false, autoUpdate: true } },
+    },
+    routes: {
+      'GET https://api.github.com/repos/100ri-ir/ProxyFaMega/releases/latest': {
+        status: 200,
+        body: JSON.stringify({
+          tag_name: 'v9.9.9',
+          html_url: 'https://github.com/100ri-ir/ProxyFaMega/releases/tag/v9.9.9',
+          assets: [
+            { name: 'ProxyFaMega-v9.9.9-chrome.zip', browser_download_url: 'https://github.com/100ri-ir/ProxyFaMega/releases/download/v9.9.9/ProxyFaMega-v9.9.9-chrome.zip' },
+            { name: 'ProxyFaMega-v9.9.9-firefox.zip', browser_download_url: 'https://github.com/100ri-ir/ProxyFaMega/releases/download/v9.9.9/ProxyFaMega-v9.9.9-firefox.zip' },
+          ],
+        }),
+      },
+    },
+  });
+  for (const fn of wUpd.listeners.onStartup) fn();
+  await new Promise(r => setTimeout(r, 300));
+  const resChk = await wUpd.message({ type: 'check-update' });
+  ok(resChk && resChk.ok === true && resChk.update && resChk.update.latest === '9.9.9' && resChk.update.newer === true,
+    'check-update hits the GitHub API and detects v9.9.9 as newer');
+  ok(resChk.update.asset && resChk.update.asset.endsWith('ProxyFaMega-v9.9.9-chrome.zip'),
+    'the update asset points at the per-browser chrome zip');
+  ok(wUpd.storage['pfm:update'] && wUpd.storage['pfm:update'].latest === '9.9.9', 'update info is cached in storage');
+  const resGet = await wUpd.message({ type: 'get-update' });
+  ok(resGet && resGet.ok === true && resGet.update && resGet.update.latest === '9.9.9', 'get-update returns the cached info');
+
+  /* same-version check: not newer, no banner */
+  const wSame = makeWorker({
+    routes: {
+      'GET https://api.github.com/repos/100ri-ir/ProxyFaMega/releases/latest': {
+        status: 200,
+        body: JSON.stringify({ tag_name: 'v' + '2.4.0', html_url: 'x', assets: [] }),
+      },
+    },
+  });
+  for (const fn of wSame.listeners.onStartup) fn();
+  await new Promise(r => setTimeout(r, 250));
+  const resSame = await wSame.message({ type: 'check-update' });
+  ok(resSame && resSame.ok === true && resSame.update && resSame.update.newer === false, 'same version -> not newer');
+
+  /* API rate-limited -> atom feed fallback */
+  const wAtom = makeWorker({
+    routes: {
+      'GET https://api.github.com/repos/100ri-ir/ProxyFaMega/releases/latest': { status: 403, body: '' },
+      'GET https://github.com/100ri-ir/ProxyFaMega/releases.atom': {
+        status: 200,
+        body: '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><id>tag:github.com,2008:Repository/1/v9.8.0</id><title>v9.8.0</title><link href="https://github.com/100ri-ir/ProxyFaMega/releases/tag/v9.8.0"/></entry></feed>',
+      },
+    },
+  });
+  for (const fn of wAtom.listeners.onStartup) fn();
+  await new Promise(r => setTimeout(r, 250));
+  const resAtom = await wAtom.message({ type: 'check-update' });
+  ok(resAtom && resAtom.ok === true && resAtom.update && resAtom.update.latest === '9.8.0' && resAtom.update.newer === true,
+    'API 403 -> falls back to the releases.atom feed and still detects the new version');
+
+  /* ---- v2.4: exit-IP check (Cloudflare trace) ---- */
+  const wIp = makeWorker({
+    routes: {
+      'GET https://www.cloudflare.com/cdn-cgi/trace': {
+        status: 200,
+        body: 'fl=abc\nip=203.0.113.7\nts=1\nh=example.com\nvisit_scheme=https\nuag=\ncolo=AMS\nsliver=none\nhttp=http/2\nloc=NL\ntls=TLSv1.3\n',
+      },
+    },
+  });
+  for (const fn of wIp.listeners.onStartup) fn();
+  await new Promise(r => setTimeout(r, 250));
+  const resIp = await wIp.message({ type: 'ip-check' });
+  ok(resIp && resIp.ok === true && resIp.ip === '203.0.113.7' && resIp.loc === 'NL' && resIp.colo === 'AMS',
+    'ip-check parses the Cloudflare trace (ip/loc/colo)');
+
+  /* ---- v2.4: kill-switch watchdog flips the DOWN state ---- */
+  const wDown = makeWorker({
+    storage: {
+      'pfm:state': {
+        applied: true, mode: 'profile', currentProfileId: 'hiddify',
+        settings: { lang: 'fa', notifications: false, killSwitch: true },
+        profiles: [
+          { id: 'hiddify', name: 'Hiddify', protocol: 'socks5', host: '127.0.0.1', port: 12334, color: 'g2', icon: 'shield-halved', builtIn: true, desc: { fa: '', en: '' }, bypass: [] },
+        ],
+      },
+    },
+    routes: {
+      'GET https://www.gstatic.com/generate_204': { reject: true },  /* net-level failure = proxy down */
+      'GET https://cp.cloudflare.com/generate_204': { reject: true },
+    },
+  });
+  for (const fn of wDown.listeners.onStartup) fn();
+  await new Promise(r => setTimeout(r, 300));
+  ok(wDown.listeners.onAlarm && wDown.listeners.onAlarm.length === 1, 'watchdog alarm listener present');
+  for (const fn of wDown.listeners.onAlarm) fn({ name: 'pfm-watch' });
+  await new Promise(r => setTimeout(r, 300));
+  ok(wDown.storage['pfm:down'] && wDown.storage['pfm:down'].down === true, 'failed probes flip the kill-switch DOWN flag');
+  const resDown = await wDown.message({ type: 'get-state' });
+  ok(resDown && resDown.ok === true && resDown.down === true, 'get-state reports down=true so the popup can warn');
+  /* recovery: endpoints work again -> flag clears */
+  wDown.routes['GET https://www.gstatic.com/generate_204'] = { status: 204, body: '' };
+  wDown.routes['GET https://cp.cloudflare.com/generate_204'] = { status: 204, body: '' };
+  /* the update-check fetches must not interfere with the watchdog verdict */
+  wDown.routes['GET https://api.github.com/repos/100ri-ir/ProxyFaMega/releases/latest'] = { reject: true };
+  wDown.routes['GET https://github.com/100ri-ir/ProxyFaMega/releases.atom'] = { reject: true };
+  for (const fn of wDown.listeners.onAlarm) fn({ name: 'pfm-watch' });
+  await new Promise(r => setTimeout(r, 300));
+  ok(wDown.storage['pfm:down'] && wDown.storage['pfm:down'].down === false, 'a successful probe clears the DOWN flag');
 
   console.log('— summary —');
   console.log(`  ${passes} passed, ${failures} failed`);

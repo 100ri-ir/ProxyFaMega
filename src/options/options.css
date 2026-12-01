@@ -252,9 +252,11 @@ html[data-mode="dark"] .lat-badge.bad { color: #F87171; }
   border-radius: 7px;
   cursor: pointer;
   transition: all 0.12s ease;
+  color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center;
 }
-.emoji-grid button:hover { background: var(--a1-soft); }
-.emoji-grid button.on { background: var(--a1); }
+.emoji-grid button:hover { background: var(--a1-soft); color: var(--a1); }
+.emoji-grid button.on { background: var(--a1); color: #fff; }
 
 /* sticky action row inside scrolling modals */
 .modal-actions {
@@ -445,6 +447,23 @@ html[dir="rtl"] .set-row .s-example { direction: rtl; }
 .about-hero .a-name { font-size: 1.3rem; font-weight: 800; margin-top: 10px; }
 .about-hero .a-tag { color: var(--muted); font-size: 0.79rem; margin-top: 3px; }
 .about-hero .a-chips { display: flex; justify-content: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+/* creator credit (100ri.ir) */
+.madeby {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--a1-soft);
+  color: var(--a1);
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+.madeby:hover { background: var(--a1); color: #fff; text-decoration: none; }
+.madeby .mb-label { font-size: 0.72rem; font-weight: 600; }
+.madeby .mb-name { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.02em; }
 .credits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .credit-card { display: flex; align-items: center; gap: 10px; }
 .credit-card .c-emoji { font-size: 1.3rem; }

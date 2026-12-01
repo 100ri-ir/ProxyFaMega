@@ -199,7 +199,7 @@ VIEWS.backup = {
             soProfiles.push({
               id: UI.uid('imp'), name: k.slice(1), protocol: normalizeSOProto(fp.protocol || 'socks5'),
               host: fp.host, port: fp.port, color: GRADIENTS[soProfiles.length % GRADIENTS.length].id,
-              icon: '🌐', builtIn: false, desc: { fa: i18n.t('bk.importedFrom') + ' ZeroOmega', en: 'Imported from ZeroOmega' }, bypass: [],
+              icon: 'globe', builtIn: false, desc: { fa: i18n.t('bk.importedFrom') + ' ZeroOmega', en: 'Imported from ZeroOmega' }, bypass: [],
             });
           }
         } else if (v.profileType === 'SwitchProfile' && Array.isArray(v.rules)) {
@@ -269,7 +269,7 @@ VIEWS.backup = {
         parsed.profiles.forEach(function (p) {
           var conflict = st2.profiles.some(function (x) { return x.name === p.name; });
           list.appendChild(UI.el('div', { class: 'ip-item' }, [
-            UI.el('span', { class: 'avatar sm', style: { background: gradCss(p.color) }, text: p.icon || '🌐' }),
+            UI.el('span', { class: 'avatar sm', style: { background: gradCss(p.color) }, html: UI.profileIcon(p.icon, 12) }),
             UI.el('span', { style: { flex: 1, fontWeight: 600 }, text: p.name }),
             UI.el('span', { class: 'mono muted', style: { fontSize: '0.72rem' }, text: p.host + ':' + p.port }),
             conflict ? UI.el('span', { class: 'chip chip-warn', text: T('bk.conflict') }) : null,

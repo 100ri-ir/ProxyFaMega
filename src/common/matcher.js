@@ -66,6 +66,28 @@ function profileBypassList(state, profile) {
   return out;
 }
 
+/* ---------------- Iran direct (v2.4) ----------------
+   When enabled, Iranian sites never go through a proxy — in EVERY proxied
+   mode (fixed profile or auto switch). Non-.ir Iranian services are listed
+   in IRAN_DIRECT_DOMAINS + the user's own iranExtra list. */
+function iranDomainList(state) {
+  var extra = (state.settings && Array.isArray(state.settings.iranExtra)) ? state.settings.iranExtra : [];
+  return IRAN_DIRECT_DOMAINS.concat(extra.filter(function (d) { return d && typeof d === 'string'; }));
+}
+
+function isIranianHost(state, host) {
+  if (!host) return false;
+  var h = String(host).toLowerCase().replace(/^www\./, '');
+  if (h === 'ir' || /(^|\.)ir$/.test(h)) return true;
+  var list = iranDomainList(state);
+  for (var i = 0; i < list.length; i++) {
+    var d = String(list[i]).toLowerCase().replace(/^www\./, '').replace(/^\*\./, '');
+    if (!d) continue;
+    if (h === d || h.slice(-(d.length + 1)) === '.' + d) return true;
+  }
+  return false;
+}
+
 /* ---------------- exceptions (global per-site overrides) ----------------
    Checked FIRST whenever a proxy mode is active (fixed profile or auto
    switch): each rule routes a site DIRECT or through ANOTHER profile —
@@ -76,7 +98,8 @@ function enabledExceptionRules(state) {
   return ex.rules.filter(function (r) { return r && r.enabled && r.pattern; });
 }
 
-/* Decide which action handles a URL. Returns {action, rule?, reason} */
+/* Decide which action handles a URL. Returns {action, rule?, reason}
+   Priority: LAN -> exceptions -> Iran-direct -> profile bypass -> mode rules */
 function decideForUrl(state, url, host) {
   if (state.settings && state.settings.bypassLocal && isLocalHost(host)) {
     return { action: 'direct', reason: 'local' };
@@ -88,6 +111,10 @@ function decideForUrl(state, url, host) {
       var a = exs[e].action;
       if (a !== 'direct' && !findProfile(state, a)) continue; /* dangling rule -> skip */
       if (matchRule(exs[e], url, host)) return { action: a, rule: exs[e], reason: 'exception' };
+    }
+    /* Iran direct toggle (v2.4) — works in both proxied modes */
+    if (state.settings && state.settings.iranDirect && isIranianHost(state, host)) {
+      return { action: 'direct', reason: 'iran' };
     }
   }
   /* direct / system: nothing is proxied, no rules apply */
@@ -114,7 +141,14 @@ function findProfile(state, id) {
   return null;
 }
 
-/* PAC "PROXY h:p" string for an action id */
+/* PAC "PROXY h:p" string for an action id.
+   Kill switch (v2.4): when ON, the "; DIRECT" fallback is suppressed —
+   a dead proxy must fail loudly instead of leaking traffic direct. */
+function pacFallbackSuffix(state) {
+  var s = state.settings || {};
+  return (s.fallbackDirect && !s.killSwitch) ? '; DIRECT' : '';
+}
+
 function pacResultFor(state, actionId, fallbackSuffix) {
   if (!actionId || actionId === 'direct') return '"DIRECT"';
   var p = findProfile(state, actionId);
@@ -152,11 +186,30 @@ function pacLocalBypassLines(state) {
   return out;
 }
 
+/* PAC lines for the Iran-direct toggle (v2.4): .ir TLD + known Iranian
+   domains -> DIRECT, before any other routing decision. */
+function pacIranLines(state) {
+  var out = [];
+  if (!(state.settings && state.settings.iranDirect)) return out;
+  out.push('  if (/(^|\.)ir$/.test(h)) return "DIRECT";');
+  var list = iranDomainList(state);
+  var conds = [];
+  list.forEach(function (d) {
+    var dom = String(d).toLowerCase().replace(/^www\./, '').replace(/^\*\./, '');
+    if (!dom || dom === 'ir') return;
+    conds.push('h === ' + JSON.stringify(dom) + ' || shExpMatch(h, "*.' + dom + '")');
+  });
+  for (var i = 0; i < conds.length; i += 8) {
+    out.push('  if (' + conds.slice(i, i + 8).join(' || ') + ') return "DIRECT";');
+  }
+  return out;
+}
+
 /* Build a PAC script implementing auto-switch mode (Chromium).
    Global exceptions are checked BEFORE the auto-switch rules. */
 function buildPac(state) {
   var rules = ((state.autoSwitch && state.autoSwitch.rules) || []).filter(function (r) { return r.enabled; });
-  var fb = state.settings && state.settings.fallbackDirect ? '; DIRECT' : '';
+  var fb = pacFallbackSuffix(state);
   var out = [];
   out.push('function FindProxyForURL(url, host) {');
   out.push('  var h = String(host || "").toLowerCase();');
@@ -165,6 +218,7 @@ function buildPac(state) {
   enabledExceptionRules(state).forEach(function (r) {
     out.push.apply(out, pacRuleLines(state, r, pacResultFor(state, r.action, fb)));
   });
+  out.push.apply(out, pacIranLines(state));
   for (var i = 0; i < rules.length; i++) {
     out.push.apply(out, pacRuleLines(state, rules[i], pacResultFor(state, rules[i].action, fb)));
   }
@@ -175,12 +229,17 @@ function buildPac(state) {
 }
 
 /* Build a PAC script implementing FIXED-PROFILE mode with exceptions
-   (Chromium): LAN -> exceptions -> the profile's own bypass list -> profile.
-   Used when a fixed profile is active AND global exceptions exist —
-   fixed_servers alone cannot route one site through another proxy. */
+   (Chromium): LAN -> exceptions -> Iran-direct -> the profile's own bypass
+   list -> profile. Used when a fixed profile is active AND global exceptions
+   or Iran-direct exist — fixed_servers alone cannot route one site through
+   another proxy. */
+function profileNeedsPac(state) {
+  return enabledExceptionRules(state).length > 0 || !!(state.settings && state.settings.iranDirect);
+}
+
 function buildPacForProfile(state) {
   var p = findProfile(state, state.currentProfileId);
-  var fb = state.settings && state.settings.fallbackDirect ? '; DIRECT' : '';
+  var fb = pacFallbackSuffix(state);
   var out = [];
   out.push('function FindProxyForURL(url, host) {');
   out.push('  var h = String(host || "").toLowerCase();');
@@ -189,6 +248,7 @@ function buildPacForProfile(state) {
   enabledExceptionRules(state).forEach(function (r) {
     out.push.apply(out, pacRuleLines(state, r, pacResultFor(state, r.action, fb)));
   });
+  out.push.apply(out, pacIranLines(state));
   if (p && Array.isArray(p.bypass)) {
     p.bypass.forEach(function (pattern) {
       var pat = String(pattern || '').trim();
@@ -205,16 +265,16 @@ function buildPacForProfile(state) {
 /* Friendly description of the effective connection (for UIs) */
 function effectiveInfo(state, L) {
   if (!state.applied || state.mode === 'system') {
-    return { icon: '🖥️', svg: 'pc', label: L('پروکسی سیستم', 'System proxy'), sub: L('مرورگر از تنظیمات خود سیستم پیروی می‌کند', 'Browser follows OS settings'), grad: 'g12' };
+    return { icon: 'desktop', svg: 'monitor', label: L('پروکسی سیستم', 'System proxy'), sub: L('مرورگر از تنظیمات خود سیستم پیروی می‌کند', 'Browser follows OS settings'), grad: 'g12' };
   }
   if (state.mode === 'direct') {
-    return { icon: '🚫', svg: 'ban', label: L('اتصال مستقیم', 'Direct connection'), sub: L('بدون هیچ پروکسی', 'No proxy at all'), grad: 'g12' };
+    return { icon: 'ban', svg: 'ban', label: L('اتصال مستقیم', 'Direct connection'), sub: L('بدون هیچ پروکسی', 'No proxy at all'), grad: 'g12' };
   }
   if (state.mode === 'auto') {
     var d = state.autoSwitch.defaultAction;
     var dp = findProfile(state, d);
     return {
-      icon: '🔀', svg: 'shuffle', label: L('سوییچ خودکار', 'Auto switch'),
+      icon: 'shuffle', svg: 'shuffle', label: L('سوییچ خودکار', 'Auto switch'),
       sub: L('بر اساس قوانین — پیش‌فرض: ', 'Rule-based — default: ') + (dp ? dp.name : L('مستقیم', 'Direct')),
       grad: 'g4',
     };
@@ -223,5 +283,5 @@ function effectiveInfo(state, L) {
   if (p) {
     return { icon: p.icon, svg: null, label: p.name, sub: p.protocol + '://' + p.host + ':' + p.port, grad: p.color, profile: p };
   }
-  return { icon: '❓', svg: 'alert', label: L('پروفایل حذف‌شده', 'Missing profile'), sub: '', grad: 'g12' };
+  return { icon: 'triangle-exclamation', svg: 'alert', label: L('پروفایل حذف‌شده', 'Missing profile'), sub: '', grad: 'g12' };
 }

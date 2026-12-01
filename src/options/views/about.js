@@ -21,12 +21,16 @@ VIEWS.about = {
         UI.el('span', { class: 'chip', text: isFa ? '۸ تم رنگی' : '8 color themes' }),
         UI.el('span', { class: 'chip', text: 'Chrome · Edge · Firefox' }),
       ]),
+      UI.el('a', { class: 'madeby', href: PFM.AUTHOR_URL, target: '_blank', rel: 'noopener noreferrer' }, [
+        UI.el('span', { class: 'mb-label', text: T('about.madeBy') }),
+        UI.el('span', { class: 'mb-name', text: PFM.AUTHOR }),
+      ]),
     ]);
 
     var featCard = UI.el('section', { class: 'card' }, [
       UI.el('div', { class: 'card-title', html: UI.icon('sparkle', 16) + '<span></span>' }),
       UI.el('div', { class: 'tips-list' },
-        ['about.f1', 'about.f2', 'about.f3', 'about.f4', 'about.f5', 'about.f6', 'about.f7'].map(function (k) {
+        ['about.f1', 'about.f2', 'about.f8', 'about.f9', 'about.f3', 'about.f4', 'about.f5', 'about.f6', 'about.f7'].map(function (k) {
           return UI.el('div', { class: 'tip' }, [
             UI.el('span', { class: 't-ico', html: UI.icon('check', 13) }),
             UI.el('span', { text: T(k) }),
@@ -39,9 +43,10 @@ VIEWS.about = {
       UI.el('div', { class: 'card-title', html: UI.icon('sparkle', 18) + '<span></span>' }),
       UI.el('div', { class: 'card-desc', text: T('about.creditsDesc') }),
       UI.el('div', { class: 'credits-grid' }, [
-        creditCard('🛡️', 'ZeroOmega', 'https://github.com/zero-peak/ZeroOmega', isFa ? 'الهام‌بخش این پروژه — فورک مدرن SwitchyOmega' : 'The inspiration for this project'),
-        creditCard('🔄', 'SwitchyOmega', 'https://github.com/FelisCatus/SwitchyOmega', isFa ? 'افزونه کلاسیک مدیریت پروکسی' : 'The classic proxy manager'),
-        creditCard('✍️', 'Vazirmatn', 'https://github.com/rastikerdar/vazirmatn', isFa ? 'فونت فارسی زیبا توسط راستی‌کردار' : 'Beautiful Persian font by rastikerdar'),
+        creditCard('wand-magic-sparkles', 'ZeroOmega', 'https://github.com/zero-peak/ZeroOmega', isFa ? 'الهام‌بخش این پروژه — فورک مدرن SwitchyOmega' : 'The inspiration for this project'),
+        creditCard('arrow-rotate-right', 'SwitchyOmega', 'https://github.com/FelisCatus/SwitchyOmega', isFa ? 'افزونه کلاسیک مدیریت پروکسی' : 'The classic proxy manager'),
+        creditCard('feather', 'Vazirmatn', 'https://github.com/rastikerdar/vazirmatn', isFa ? 'فونت فارسی زیبا توسط راستی‌کردار' : 'Beautiful Persian font by rastikerdar'),
+        creditCard('bolt', 'Font Awesome', 'https://fontawesome.com', isFa ? 'آیکون‌های Font Awesome Free 6 (CC BY 4.0) — © Fonticons, Inc.' : 'Font Awesome Free 6 icons (CC BY 4.0) — © Fonticons, Inc.'),
       ]),
     ]);
     credits.querySelector('.card-title span').textContent = T('about.credits');
@@ -64,9 +69,9 @@ VIEWS.about = {
     root.appendChild(privacy);
     root.appendChild(lic);
 
-    function creditCard(emoji, name, url, desc) {
+    function creditCard(faName, name, url, desc) {
       return UI.el('a', { class: 'card credit-card', href: url, target: '_blank', rel: 'noopener noreferrer' }, [
-        UI.el('span', { class: 'c-emoji', text: emoji }),
+        UI.el('span', { class: 'c-emoji', html: faIcon(faName, 18) }),
         UI.el('div', { style: { minWidth: 0 } }, [
           UI.el('div', { style: { fontWeight: 800 }, text: name }),
           UI.el('div', { class: 'muted', style: { fontSize: '0.72rem' }, text: desc }),

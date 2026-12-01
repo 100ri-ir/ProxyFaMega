@@ -4,7 +4,7 @@
 
 **ProxyFaMega** — مدیریت پروفایل‌های پروکسی مرورگر | Persian-first bilingual proxy profile manager
 
-![version](https://img.shields.io/badge/version-2.3.0-2563EB) ![license](https://img.shields.io/badge/license-MIT-22C55E) ![browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-3B82F6) ![CI](https://github.com/100ri-ir/ProxyFaMega/actions/workflows/ci.yml/badge.svg) ![telemetry](https://img.shields.io/badge/telemetry-none-0F766E)
+![version](https://img.shields.io/badge/version-2.4.0-2563EB) ![license](https://img.shields.io/badge/license-MIT-22C55E) ![browsers](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-3B82F6) ![CI](https://github.com/100ri-ir/ProxyFaMega/actions/workflows/ci.yml/badge.svg) ![telemetry](https://img.shields.io/badge/telemetry-none-0F766E)
 
 **فارسی** · [English ↓](#english)
 
@@ -18,6 +18,8 @@
 
 **ProxyFaMega** یک مدیر پروفایل پروکسی برای مرورگر است: فارسی‌محور و راست‌به‌چپ، دوزبانه (فارسی/انگلیسی)، با رابط کاربری جمع‌وجور و حرفه‌ای — و بدون هیچ جمع‌آوری داده. جایگزینی ساده‌تر و سریع‌تر برای SwitchyOmega / ZeroOmega که با پروفایل‌های آمادهٔ Hiddify، v2rayN، NekoBox، Happ، Clash، Tor، Psiphon و… کار می‌کند و ترافیک را به کلاینت محلی شما می‌فرستد.
 
+> **v2.4.0 — امنیت، ایران مستقیم، آیکون‌ها و آپدیت خودکار:** ضدنشت کامل (سپر WebRTC + کلید قطع اضطراری Kill Switch + جلوگیری از دستکاری تنظیمات)، حالت «سایت‌های ایرانی بدون پروکسی» با یک کلیک از پاپ‌آپ (همهٔ `*.ir` و ۲۴+ سرویس ایرانی شناخته‌شده، با فهرست شخصی)، همهٔ آیکون‌ها به Font Awesome 6 تبدیل شد (شکیل‌تر و آفلاین)، آیکون جدید برنامه، آپدیت خودکار از گیت‌هاب (بررسی ۱۲ ساعته + بنر دانلود در پاپ‌آپ)، نمایش IP خروجی با یک کلیک، سازنده 100ri.ir در همه‌جا لحاظ شد و باگ عدد عجیب تست اتصال رفع شد.
+>
 > **v2.3.0 — استثنای هر سایت:** مهم‌ترین قابلیت خواسته‌شده اضافه شد! حالا وقتی یک پروفایل ثابت (مثلاً Hiddify) فعال است، می‌توانید برای هر سایت خاص استثنا بگذارید: مستقیم باز شود یا از پروفایل دیگری (مثلاً youtube.com با Tor و سایت‌های ایرانی مستقیم). استثناها در هر دو حالت «پروفایل» و «سوییچ خودکار» و با اولویت بالاتر از قوانین اعمال می‌شوند — و از پاپ‌آپ هم با یک کلیک برای سایت فعلی قابل افزودن‌اند. ظاهر برنامه هم کامل بازطراحی شد: تخت، جمع‌وجور و حرفه‌ای؛ برای هر مرورگر هم زیپ جدا در Releases هست.
 >
 > **v2.2.0 — پروفایل Firefox برگشت:** پروفایل همیشگی «Firefox» (SOCKS5 `127.0.0.1:10810`) دوباره در فهرست آماده است — یک پروفایل معمولی بدون هیچ ماژول VPN؛ هر کلاینت محلی که روی پورت 10810 گوش بدهد، مرورگر را از آن عبور می‌دهد.
@@ -35,6 +37,11 @@
 ### امکانات
 
 - **استثنای هر سایت** ⭐ — وقتی پروفایل ثابتی فعال است، برای هر سایت مشخص کنید مستقیم باز شود یا از پروفایل دیگری؛ با اولویت از قوانین سوییچ خودکار، و افزودن سریع از خود پاپ‌آپ برای سایت فعلی
+- **ایران مستقیم** 🇮🇷 — با یک کلیک از پاپ‌آپ: همهٔ سایت‌های ایرانی (دامنه‌های `.ir` + ۲۴+ سرویس شناخته‌شده مثل دیجی‌کالا، آپارات، فيليمو و…) در هر حالتی مستقیم باز می‌شوند — سریع‌تر و بدون مصرف پروکسی؛ دامنه‌های دلخواه خودتان را هم اضافه کنید
+- **امنیت و ضدنشت** 🛡 — سپر WebRTC (جلوگیری از لو رفتن IP واقعی)، کلید قطع اضطراری (اگر پروکسی قطع شود ترافیک مستقیم نشت نمی‌کند؛ نشان DOWN روی آیکون)، DNS از راه دور در SOCKS5 فایرفاکس، و بازگردانی خودکار تنظیمات اگر چیزی آنها را عوض کند
+- **آپدیت خودکار از گیت‌هاب** — هر ۱۲ ساعت بررسی می‌کند؛ اگر نسخهٔ جدید باشد در پاپ‌آپ بنر دانلود (زیپ همان مرورگر شما) و اعلان می‌بینید
+- **IP من** — با یک کلیک IP خروجی و کشورش را ببینید — همان چیزی که سایت‌ها می‌بینند
+- **آیکون‌های Font Awesome 6** — همهٔ آیکون‌های رابط و پروفایل‌ها از Font Awesome Free (CC BY 4.0) به‌صورت کاملاً آفلاین؛ ظاهری یکدست، شکیل و حرفه‌ای
 - **پروفایل‌ها** — ۱۰ پروفایل آماده + هر تعداد پروفایل دلخواه (SOCKS5 / SOCKS4 / HTTP / HTTPS)، تست اتصال، منوی راست‌کلیک، نشان رنگی وضعیت روی آیکون
 - **سوییچ خودکار** — قوانین دامنه / URL / Regex با تست‌کنندهٔ زنده و ۴ پیش‌تنظیم یک‌کلیکی، از جمله «ایران مستقیم، بقیه با پروکسی»
 - **بکاپ حرفه‌ای** — رمزداری AES-256-GCM، اسنپ‌شات خودکار تا ۱۰ نسخه، درون‌ریزی مستقیم از ZeroOmega / SwitchyOmega، همگام‌سازی اختیاری بین دستگاه‌ها از طریق حساب مرورگر
@@ -64,10 +71,10 @@
 
 | مرورگر | فایل |
 |---|---|
-| Chrome / Brave | `ProxyFaMega-v2.3.0-chrome.zip` |
-| Edge | `ProxyFaMega-v2.3.0-edge.zip` |
-| Firefox | `ProxyFaMega-v2.3.0-firefox.zip` (یا `ProxyFaMega-v2.3.0-firefox.xpi`) |
-| همه + سورس | `ProxyFaMega-v2.3.0-all.zip` |
+| Chrome / Brave | `ProxyFaMega-v2.4.0-chrome.zip` |
+| Edge | `ProxyFaMega-v2.4.0-edge.zip` |
+| Firefox | `ProxyFaMega-v2.4.0-firefox.zip` (یا `ProxyFaMega-v2.4.0-firefox.xpi`) |
+| همه + سورس | `ProxyFaMega-v2.4.0-all.zip` |
 
 **Chrome / Brave / Edge**
 
@@ -89,7 +96,7 @@ node test/logic_test.js && node test/background_smoke_test.js   # تست‌ها
 python3 scripts/build.py                                        # بیلد
 ```
 
-خروجی: `dist/ProxyFaMega-v2.3.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + بستهٔ کامل `-all.zip`.
+خروجی: `dist/ProxyFaMega-v2.4.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + بستهٔ کامل `-all.zip`.
 نیازمندی: Python 3.6+ و Node — بدون هیچ وابستگی خارجی.
 
 ### پیش‌نمایش بدون نصب (حالت دمو)
@@ -114,7 +121,7 @@ popup.html?mode=dark&lang=en
 - از پاپ‌آپ: نام دامنهٔ سایت فعلی را می‌بینید و با یک کلیک برایش استثنا می‌گذارید (مستقیم یا پروفایل دیگر) و بلافاصله اعمال می‌شود
 - قوانین **دامنه** (`*.example.com` — ریشهٔ دامنه هم پوشش داده می‌شود)، **URL** و **Regex** با اولویت از بالا به پایین؛ هر قاعده فعال/غیرفعال
 - تست‌کنندهٔ زنده: هر URL را بدهید، می‌بینید کدام استثنا/قاعده و کدام خروجی اعمال می‌شود
-- ۴ پیش‌تنظیم آماده: «ایران مستقیم، بقیه با پروکسی» (همهٔ `*.ir` و ۱۵+ سایت ایرانی معروف مستقیم)، «فقط گوگل و یوتیوب»، «پیام‌رسان‌ها و شبکه‌های اجتماعی»، «همه‌چیز با پروکسی»
+- ۴ پیش‌تنظیم آماده: «ایران مستقیم، بقیه با پروکسی» (همهٔ `*.ir` و ۲۴+ سایت ایرانی معروف مستقیم)، «فقط گوگل و یوتیوب»، «پیام‌رسان‌ها و شبکه‌های اجتماعی»، «همه‌چیز با پروکسی»
 - در کروم/اج از PAC تولیدشده و در فایرفاکس از `proxy.onRequest` استفاده می‌شود
 
 ### بکاپ و مهاجرت
@@ -135,21 +142,21 @@ popup.html?mode=dark&lang=en
 Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد جدا در همان بسته.
 
 **داده‌ای جمع می‌شود؟**
-خیر. بدون تحلیل، بدون حساب کاربری، بدون سرور. تنها درخواست شبکه‌ای (اختیاری و با دست خودتان) تست اتصال به `gstatic.com` / `cp.cloudflare.com` است. جزئیات: [PRIVACY.md](PRIVACY.md)
+خیر. بدون تحلیل، بدون حساب کاربری، بدون سرور. درخواست‌های شبکه‌ای فقط این‌ها هستند: تست اتصال به `gstatic.com` / `cp.cloudflare.com` (با دست خودتان)، بررسی نسخه از API عمومی گیت‌هاب (بدون هیچ اطلاعات ارسالی)، و نمایش IP با `cloudflare.com/cdn-cgi/trace` (فقط با کلیک شما). جزئیات: [PRIVACY.md](PRIVACY.md)
 
 ### ساختار پروژه
 
 ```
 ├─ src/
 │  ├─ background/    chromium.js (MV3 service worker) · firefox.js (MV2)
-│  ├─ popup/         پاپ‌آپ ۳۵۶px
+│  ├─ popup/         پاپ‌آپ ۳۴۰px
 │  ├─ options/       داشبورد · پروفایل‌ها · سوییچ خودکار · بکاپ · تنظیمات · درباره
-│  ├─ common/        storage · matcher/PAC · themes · i18n · defaults · constants
+│  ├─ common/        storage · matcher/PAC · themes · i18n · defaults · constants · fa-icons
 │  ├─ manifests/     chrome.json · firefox.json
 │  ├─ assets/        فونت وزیرمتن · آیکون‌ها
 │  └─ _locales/      fa · en
 ├─ test/            logic_test.js · background_smoke_test.js  (node)
-├─ scripts/         build.py · gen_icons.py · check_i18n.py  (پایتون استاندارد)
+├─ scripts/         build.py · gen_icons.py · fetch_fa_icons.py · gen_screenshots.py · check_i18n.py
 ├─ screenshots/     گالری این README
 └─ .github/         CI · Release
 ```
@@ -158,10 +165,15 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 
 [CONTRIBUTING.md](CONTRIBUTING.md) را ببینید — Pull request خوش‌آمد است؛ تست‌ها را سبز نگه دارید و متن‌ها را جفت دو زبان اضافه کنید.
 
+### سازنده
+
+ساختهٔ **[100ri.ir](https://100ri.ir)** — با علاقه برای جامعهٔ فارسی‌زبان.
+
 ### سپاس‌گزاری
 
 - [ZeroOmega](https://github.com/zero-peak/ZeroOmega) و [SwitchyOmega](https://github.com/FelisCatus/SwitchyOmega) — الهام‌بخش این پروژه
 - [Vazirmatn](https://github.com/rastikerdar/vazirmatn) — فونت فارسی ([راستی‌کردار](https://github.com/rastikerdar))
+- [Font Awesome Free 6](https://fontawesome.com) — آیکون‌ها (CC BY 4.0, © Fonticons, Inc.)
 
 ### مجوز
 
@@ -177,6 +189,8 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 
 **ProxyFaMega** is a browser proxy-profile manager: Persian-first, fully RTL, bilingual (Persian/English), with a compact, professional UI — and zero telemetry. A simpler, faster alternative to SwitchyOmega / ZeroOmega that ships ready-made profiles for Hiddify, v2rayN, NekoBox, Happ, Clash, Tor, Psiphon… and routes your browser traffic to your own local proxy client.
 
+> **v2.4.0 — security, Iran-direct, icons & auto-update:** full anti-leak hardening (WebRTC shield + kill switch + anti-tamper), the one-click "Iranian sites without proxy" mode (all `*.ir` + 24+ known Iranian services, with your own custom list), every icon replaced with Font Awesome 6 (bundled offline), a brand-new app icon, auto-update checks from GitHub (12-hourly + download banner in the popup), one-click exit-IP display, 100ri.ir credited as the creator everywhere, and the scary connection-test number bug fixed.
+>
 > **v2.3.0 — per-site exceptions:** the most requested feature is here! While a fixed profile (say Hiddify) is active, you can now make an exception for any site: load it direct or through a different profile (e.g. youtube.com via Tor, Iranian sites direct). Exceptions apply in both fixed-profile and auto-switch modes with priority over the rules — and can be added for the current site with one click right from the popup. The whole UI was also redesigned flat, compact and professional; Releases now carry a separate zip per browser.
 >
 > **v2.2.0 — the Firefox profile is back:** the classic "Firefox" profile (SOCKS5 `127.0.0.1:10810`) returns to the ready-made list — a plain profile with no VPN module; any local client listening on port 10810 carries the browser traffic through it.
@@ -193,6 +207,11 @@ Chrome 111+، Edge (هر دو MV3) و Firefox 115+ (MV2) — با سه بیلد 
 ### Features
 
 - **Per-site exceptions** ⭐ — while a fixed profile is active, pick any site to load direct or through a different profile; priority over auto-switch rules, plus one-click add for the current site from the popup
+- **Iran direct** 🇮🇷 — one click in the popup: every Iranian site (`.ir` domains + 24+ known services like Digikala, Aparat, Filimo…) loads directly in every mode — faster and saves proxy bandwidth; add your own domains too
+- **Security & anti-leak** 🛡 — WebRTC shield (stops your real IP from leaking), kill switch (a dead proxy fails loudly instead of leaking traffic direct; DOWN badge on the icon), remote DNS for Firefox SOCKS5, and settings that re-assert themselves if something tampers with them
+- **Auto-update from GitHub** — checked every 12 hours; a newer release shows a download banner in the popup (the zip for YOUR browser) plus a notification
+- **My IP** — one click shows your exit IP and country — exactly what websites see
+- **Font Awesome 6 icons** — every UI and profile icon now comes from Font Awesome Free (CC BY 4.0), fully offline; a cohesive, elegant, professional look
 - **Profiles** — 10 ready-made profiles + unlimited custom ones (SOCKS5 / SOCKS4 / HTTP / HTTPS), connection test, right-click menu, colored status badge
 - **Auto switch** — domain / URL / regex rules with a live tester and 4 one-click presets, including "Iran direct, rest proxied"
 - **Pro backup** — AES-256-GCM encryption, automatic snapshots (up to 10), direct ZeroOmega / SwitchyOmega import, optional cross-device sync through your browser account
@@ -222,10 +241,10 @@ Each browser has its own zip in [Releases](https://github.com/100ri-ir/ProxyFaMe
 
 | Browser | File |
 |---|---|
-| Chrome / Brave | `ProxyFaMega-v2.3.0-chrome.zip` |
-| Edge | `ProxyFaMega-v2.3.0-edge.zip` |
-| Firefox | `ProxyFaMega-v2.3.0-firefox.zip` (or `ProxyFaMega-v2.3.0-firefox.xpi`) |
-| Everything + source | `ProxyFaMega-v2.3.0-all.zip` |
+| Chrome / Brave | `ProxyFaMega-v2.4.0-chrome.zip` |
+| Edge | `ProxyFaMega-v2.4.0-edge.zip` |
+| Firefox | `ProxyFaMega-v2.4.0-firefox.zip` (or `ProxyFaMega-v2.4.0-firefox.xpi`) |
+| Everything + source | `ProxyFaMega-v2.4.0-all.zip` |
 
 **Chrome / Brave / Edge**
 
@@ -247,7 +266,7 @@ node test/logic_test.js && node test/background_smoke_test.js   # tests
 python3 scripts/build.py                                        # build
 ```
 
-Output: `dist/ProxyFaMega-v2.3.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + the full `-all.zip` bundle.
+Output: `dist/ProxyFaMega-v2.4.0-{chrome,edge,firefox}.zip` + `firefox.xpi` + the full `-all.zip` bundle.
 Requirements: Python 3.6+ and Node — no external dependencies.
 
 ### Preview without installing (demo mode)
@@ -272,7 +291,7 @@ popup.html?mode=dark&lang=en
 - From the popup: you see the current tab's domain and can set its exception (direct or another profile) with one click — applied immediately
 - **Domain** (`*.example.com` — the apex domain is covered too), **URL** and **regex** rules, priority top-down, each toggleable
 - Live tester: give it any URL and see which exception/rule matches and which route applies
-- 4 presets: "Iran direct, rest proxied" (all `*.ir` + 15+ well-known Iranian sites direct), "Google & YouTube only", "Messengers & social", "Route everything"
+- 4 presets: "Iran direct, rest proxied" (all `*.ir` + 24+ well-known Iranian sites direct), "Google & YouTube only", "Messengers & social", "Route everything"
 - Chromium/Edge use a generated PAC script; Firefox uses `proxy.onRequest`
 
 ### Backup & migration
@@ -293,21 +312,21 @@ The 2.0.x releases shipped an optional 100riVPN module (Firefox's built-in VPN).
 Chrome 111+, Edge (both MV3) and Firefox 115+ (MV2) — three separate builds in one package.
 
 **Does it collect data?**
-No. No analytics, no accounts, no servers. The only network request (optional, user-triggered) is the connection test against `gstatic.com` / `cp.cloudflare.com`. Details: [PRIVACY.md](PRIVACY.md)
+No. No analytics, no accounts, no servers. Network requests are limited to: the connection test (`gstatic.com` / `cp.cloudflare.com`, user-triggered), the public GitHub releases API for update checks (nothing is sent), and `cloudflare.com/cdn-cgi/trace` for the IP display (only when you click). Details: [PRIVACY.md](PRIVACY.md)
 
 ### Project structure
 
 ```
 ├─ src/
 │  ├─ background/    chromium.js (MV3 service worker) · firefox.js (MV2)
-│  ├─ popup/          356px popup
+│  ├─ popup/          340px popup
 │  ├─ options/        dashboard · profiles · auto-switch · backup · settings · about
-│  ├─ common/         storage · matcher/PAC · themes · i18n · defaults · constants
+│  ├─ common/         storage · matcher/PAC · themes · i18n · defaults · constants · fa-icons
 │  ├─ manifests/      chrome.json · firefox.json
 │  ├─ assets/         Vazirmatn fonts · icons
 │  └─ _locales/       fa · en
 ├─ test/            logic_test.js · background_smoke_test.js  (node)
-├─ scripts/         build.py · gen_icons.py · check_i18n.py  (stdlib python)
+├─ scripts/         build.py · gen_icons.py · fetch_fa_icons.py · gen_screenshots.py · check_i18n.py
 ├─ screenshots/     this README's gallery
 └─ .github/         CI · Release
 ```
@@ -316,10 +335,15 @@ No. No analytics, no accounts, no servers. The only network request (optional, u
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) — pull requests are welcome; keep the tests green and add UI strings in both languages.
 
+### Creator
+
+Made by **[100ri.ir](https://100ri.ir)** — with love for the Persian-speaking community.
+
 ### Acknowledgments
 
 - [ZeroOmega](https://github.com/zero-peak/ZeroOmega) and [SwitchyOmega](https://github.com/FelisCatus/SwitchyOmega) — the inspiration for this project
 - [Vazirmatn](https://github.com/rastikerdar/vazirmatn) — the Persian font by [rastikerdar](https://github.com/rastikerdar)
+- [Font Awesome Free 6](https://fontawesome.com) — the icons (CC BY 4.0, © Fonticons, Inc.)
 
 ### License
 

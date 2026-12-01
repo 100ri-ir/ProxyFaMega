@@ -28,7 +28,7 @@ VIEWS.profiles = {
         'data-id': p.id,
       }, [
         UI.el('div', { class: 'pcard-top' }, [
-          UI.el('span', { class: 'avatar', style: { background: gradCss(p.color) }, text: p.icon || '🌐' }),
+          UI.el('span', { class: 'avatar', style: { background: gradCss(p.color) }, html: UI.profileIcon(p.icon, 16) }),
           UI.el('div', { style: { minWidth: 0, flex: 1 } }, [
             UI.el('div', { class: 'pcard-name' }, [
               UI.el('span', { text: p.name }),
@@ -111,14 +111,14 @@ function openProfileEditor(profile) {
   var draft = profile ? JSON.parse(JSON.stringify(profile)) : {
     id: UI.uid('p'), name: '', protocol: 'socks5', host: '127.0.0.1', port: 1080,
     color: GRADIENTS[Math.floor(Math.random() * GRADIENTS.length)].id,
-    icon: '🚀', builtIn: false, desc: { fa: '', en: '' }, bypass: [],
+    icon: 'rocket', builtIn: false, desc: { fa: '', en: '' }, bypass: [],
   };
 
   var preview = UI.el('span', { class: 'avatar lg' });
 
   function syncPreview() {
     preview.style.background = gradCss(draft.color);
-    preview.textContent = draft.icon || '🌐';
+    preview.innerHTML = UI.profileIcon(draft.icon, 24);
   }
   syncPreview();
 
@@ -147,9 +147,9 @@ function openProfileEditor(profile) {
     colorRow.appendChild(sw);
   });
 
-  var emojiGrid = UI.el('div', { class: 'emoji-grid' });
-  PROFILE_EMOJIS.forEach(function (e) {
-    var b = UI.el('button', { text: e, class: draft.icon === e ? 'on' : '' });
+  var emojiGrid = UI.el('div', { class: 'emoji-grid icon-grid' });
+  PROFILE_ICONS.forEach(function (e) {
+    var b = UI.el('button', { class: draft.icon === e ? 'on' : '', html: UI.profileIcon(e, 16), title: e });
     b.onclick = function () {
       draft.icon = e;
       emojiGrid.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });

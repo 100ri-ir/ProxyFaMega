@@ -127,6 +127,12 @@
               s2.exceptions.enabled = true;
             }
             if (m.removeExceptionId) s2.exceptions.rules = s2.exceptions.rules.filter(function (r) { return r.id !== m.removeExceptionId; });
+            if (m.setSetting) {
+              var k = m.setSetting.key;
+              if (['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'badge'].indexOf(k) !== -1) {
+                s2.settings[k] = m.setSetting.value;
+              }
+            }
             s2.rev = (s2.rev || 0) + 1;
             mem[PFM_KEY] = s2;
             setTimeout(fire, 0);
@@ -136,6 +142,17 @@
             fetch('https://www.gstatic.com/generate_204?x=' + Date.now(), { cache: 'no-store' })
               .then(function () { resolve({ ok: true, ms: Date.now() - t0 }); })
               .catch(function () { resolve({ ok: false }); });
+          } else if (msg.type === 'ip-check') {
+            setTimeout(function () {
+              resolve({ ok: true, ip: '185.51.' + (200 + Math.floor(Math.random() * 40)) + '.' + (2 + Math.floor(Math.random() * 250)), loc: 'NL', colo: 'AMS' });
+            }, 600);
+          } else if (msg.type === 'get-update') {
+            var upd = mem['pfm:update'];
+            resolve({ ok: true, update: upd || null, current: (typeof PFM !== 'undefined' && PFM.VERSION) || '2.4.0' });
+          } else if (msg.type === 'check-update') {
+            var upd2 = { latest: (typeof PFM !== 'undefined' && PFM.VERSION) || '2.4.0', newer: false, url: 'https://github.com/100ri-ir/ProxyFaMega/releases', checkedAt: Date.now() };
+            mem['pfm:update'] = upd2;
+            setTimeout(function () { resolve({ ok: true, update: upd2, current: upd2.latest }); }, 700);
           } else {
             resolve({ ok: false });
           }

@@ -28,11 +28,14 @@ VIEWS.auto = {
         UI.el('span', { class: 'chip', text: host }),
         UI.el('span', { class: 'tr-arrow', text: '←' }),
         prof
-          ? UI.el('span', { class: 'chip chip-accent', text: prof.icon + ' ' + prof.name })
+          ? UI.el('span', { class: 'chip chip-accent', html: UI.profileIcon(prof.icon, 11) + '<span></span>' })
           : UI.el('span', { class: 'chip', text: T('auto.direct') }),
       ];
       parts.forEach(function (p) { resultBox.appendChild(p); });
-      if (d.rule) {
+      if (prof) parts[2].querySelector('span').textContent = prof.name;
+      if (d.reason === 'iran') {
+        resultBox.appendChild(UI.el('span', { class: 'chip chip-ok', text: T('iran.chip') + ' · ' + T('auto.direct') }));
+      } else if (d.rule) {
         var isExc = d.reason === 'exception';
         resultBox.appendChild(UI.el('span', {
           class: 'chip ' + (isExc ? 'chip-ok' : 'chip-warn'),
@@ -99,7 +102,7 @@ VIEWS.auto = {
     var defSelect = UI.el('select', { class: 'select', style: { width: '230px' } });
     defSelect.appendChild(UI.el('option', { value: 'direct', text: T('auto.direct') }));
     st.profiles.forEach(function (p) {
-      defSelect.appendChild(UI.el('option', { value: p.id, text: p.icon + ' ' + p.name }));
+      defSelect.appendChild(UI.el('option', { value: p.id, text: p.name }));
     });
     defSelect.value = st.autoSwitch.defaultAction;
     defSelect.onchange = function () {
@@ -136,7 +139,7 @@ VIEWS.auto = {
     PRESETS.forEach(function (preset) {
       var sel = UI.el('select', { class: 'select' });
       st.profiles.forEach(function (p) {
-        sel.appendChild(UI.el('option', { value: p.id, text: p.icon + ' ' + p.name }));
+        sel.appendChild(UI.el('option', { value: p.id, text: p.name }));
       });
       if (st.profiles.length) sel.value = st.profiles[0].id;
 
@@ -184,7 +187,7 @@ VIEWS.auto = {
       var addAction = UI.el('select', { class: 'select' });
       addAction.appendChild(UI.el('option', { value: 'direct', text: T('auto.direct') }));
       st.profiles.forEach(function (p) {
-        addAction.appendChild(UI.el('option', { value: p.id, text: p.icon + ' ' + p.name }));
+        addAction.appendChild(UI.el('option', { value: p.id, text: p.name }));
       });
       if (kind === 'exc') {
         addAction.value = 'direct';
@@ -245,7 +248,7 @@ VIEWS.auto = {
       var actSel = UI.el('select', { class: 'select' });
       actSel.appendChild(UI.el('option', { value: 'direct', text: T('auto.direct') }));
       st.profiles.forEach(function (p) {
-        actSel.appendChild(UI.el('option', { value: p.id, text: p.icon + ' ' + p.name }));
+        actSel.appendChild(UI.el('option', { value: p.id, text: p.name }));
       });
       actSel.value = rule.action;
       actSel.onchange = function () {

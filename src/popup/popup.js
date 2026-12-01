@@ -1,9 +1,10 @@
-/* ProxyFaMega — popup logic */
+/* ProxyFaMega — popup logic (v2.4: FA icons, Iran toggle, update banner, exit-IP) */
 'use strict';
 
 (function () {
   var S = null;
   var TAB = null; /* { url, host } of the active tab, when readable */
+  var UPDATE = null;
   var $ = function (id) { return document.getElementById(id); };
 
   function sendMsg(msg) {
@@ -23,29 +24,20 @@
     });
   }
 
-  function iconSvg(name, size) {
-    var paths = {
-      gear: '<path d="M12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5zm7.4-2.6a7 7 0 0 0 0-1.8l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.6-.9L15 3.5h-4l-.4 2.6a7 7 0 0 0-1.6.9l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 1.8l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.6.9l.4 2.7h4l.4-2.7a7 7 0 0 0 1.6-.9l2.4 1 2-3.4z"/>',
-      zap: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>',
-      check: '<path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-      ban: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5.6 5.6l12.8 12.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-      pc: '<rect x="3" y="4" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 21h8M12 17.5V21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
-      shuffle: '<path d="M3 7h4l4 5 4-5h4M3 17h4l2.5-3.1M14.5 13.4 17 17h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-      globe: '<circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.7 2.5 4 5.9 4 9.2s-1.3 6.7-4 9.2c-2.7-2.5-4-5.9-4-9.2s1.3-6.7 4-9.2z"/>',
-      plus: '<path d="M12 5v14M5 12h14"/>',
-      x: '<path d="M18 6 6 18M6 6l12 12"/>',
-      alert: '<path d="M12 3 2.5 20h19z"/><path d="M12 9.5v5M12 17.6v.4"/>',
-    };
-    return '<svg width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">' + (paths[name] || '') + '</svg>';
-  }
+  function icon(name, size) { return faIcon(name, size || 16); }
 
   function renderHero() {
     var info = effectiveInfo(S, function (fa, en) { return i18n.tLang(fa, en); });
     var el = $('heroCard');
+    var proxied = S.applied && (S.mode === 'profile' || S.mode === 'auto');
 
     var tile = info.profile
-      ? '<span class="hero-icon" style="background:' + gradCss(info.profile.color) + '">' + escapeHtml(info.icon || '🌐') + '</span>'
-      : '<span class="hero-icon mode-icon">' + iconSvg(info.svg || 'alert', 19) + '</span>';
+      ? '<span class="hero-icon" style="background:' + gradCss(info.profile.color) + '">' + icon(migrateProfileIcon(info.profile.icon), 19) + '</span>'
+      : '<span class="hero-icon mode-icon">' + icon(info.svg || 'circle-info', 19) + '</span>';
+
+    var downWarn = (S.applied && S.mode === 'profile' && S.settings.killSwitch && S.__down)
+      ? '<div class="hero-down">' + icon('plug-circle-xmark', 12) + '<span>' + escapeHtml(i18n.t('popup.proxyDown')) + '</span></div>'
+      : '';
 
     el.innerHTML =
       tile +
@@ -53,14 +45,16 @@
         '<div class="hero-label">' + escapeHtml(i18n.t('popup.current')) + '</div>' +
         '<div class="hero-name">' + escapeHtml(info.label) + '</div>' +
         '<div class="hero-sub">' + escapeHtml(info.sub || '') + '</div>' +
+        downWarn +
       '</div>' +
-      '<div class="hero-lat" id="heroLat"></div>';
+      '<div class="hero-lat" id="heroLat"></div>' +
+      '<span class="status-dot' + (proxied ? ' on' : '') + '" id="statusDot"></span>';
   }
 
   function renderModes() {
     var modes = [
       { id: 'direct', icon: 'ban', key: 'mode.direct' },
-      { id: 'system', icon: 'pc', key: 'mode.system' },
+      { id: 'system', icon: 'desktop', key: 'mode.system' },
       { id: 'auto', icon: 'shuffle', key: 'mode.auto' },
     ];
     var seg = $('modeSeg');
@@ -68,10 +62,65 @@
     modes.forEach(function (m) {
       var b = document.createElement('button');
       b.className = (S.applied && S.mode === m.id) ? 'on' : '';
-      b.innerHTML = iconSvg(m.icon, 13) + '<span>' + i18n.t(m.key) + '</span>';
+      b.innerHTML = icon(m.icon, 13) + '<span></span>';
+      b.querySelector('span').textContent = i18n.t(m.key);
       b.onclick = function () { switchTo(m.id); };
       seg.appendChild(b);
     });
+  }
+
+  /* ---------------- Iran-direct toggle row ---------------- */
+  function renderIranRow() {
+    var row = $('iranRow');
+    row.innerHTML = '';
+
+    var tog = document.createElement('label');
+    tog.className = 'toggle';
+    tog.innerHTML = '<input type="checkbox"' + (S.settings.iranDirect ? ' checked' : '') + '><span class="track"></span>';
+    tog.querySelector('input').onchange = function (e) {
+      var on = e.target.checked;
+      sendMsg({ type: 'update-state', mutator: { setSetting: { key: 'iranDirect', value: on } } }).then(function (res) {
+        if (res && res.ok && res.state) {
+          S = res.state;
+          UI_renderAll();
+          toast(i18n.t(on ? 'iran.on' : 'iran.off'));
+        }
+      });
+    };
+
+    row.appendChild(tog);
+    var body = document.createElement('div');
+    body.className = 'iran-body';
+    body.innerHTML =
+      '<div class="iran-title">' + icon('flag', 13) + '<span></span></div>' +
+      '<div class="iran-desc"></div>';
+    body.querySelector('.iran-title span').textContent = i18n.t('popup.iranDirect');
+    body.querySelector('.iran-desc').textContent = i18n.t('popup.iranHint');
+    row.appendChild(body);
+  }
+
+  /* ---------------- update banner ---------------- */
+  function renderUpdBanner() {
+    var b = $('updBanner');
+    if (!(UPDATE && UPDATE.newer && UPDATE.latest) || UPDATE.dismissed) {
+      b.hidden = true; b.innerHTML = '';
+      return;
+    }
+    b.hidden = false;
+    b.innerHTML =
+      icon('cloud-arrow-down', 14) +
+      '<div class="upd-txt"><b>v' + escapeHtml(UPDATE.latest) + '</b> ' + escapeHtml(i18n.t('upd.available')) + '</div>' +
+      '<button class="btn btn-xs btn-primary" id="updDl"></button>' +
+      '<button class="btn-icon upd-x" id="updX">' + icon('xmark', 12) + '</button>';
+    $('updDl').innerHTML = icon('download', 11) + '<span></span>';
+    $('updDl').querySelector('span').textContent = i18n.t('upd.get');
+    $('updDl').onclick = function () {
+      try { window.open(UPDATE.asset || UPDATE.url || PFM.SITE + '/releases', '_blank'); } catch (e) { /* ignore */ }
+    };
+    $('updX').onclick = function () {
+      UPDATE.dismissed = true;
+      renderUpdBanner();
+    };
   }
 
   /* ---------------- this-site card (quick per-site exception) ---------------- */
@@ -82,7 +131,7 @@
 
     var d = decideForUrl(S, TAB.url, TAB.host);
     var prof = d.action !== 'direct' ? findProfile(S, d.action) : null;
-    var routeLabel = prof ? (prof.icon + ' ' + prof.name) : i18n.t('mode.direct');
+    var routeLabel = prof ? prof.name : i18n.t('mode.direct');
 
     /* an exception already covering this host? */
     var existing = (S.exceptions && S.exceptions.rules || []).filter(function (r) {
@@ -93,13 +142,13 @@
     sel.className = 'select site-sel';
     sel.appendChild(new Option(i18n.t('auto.direct'), 'direct', true, true));
     S.profiles.forEach(function (p) {
-      sel.appendChild(new Option(p.icon + ' ' + p.name, p.id, false, p.id === (existing && existing.action)));
+      sel.appendChild(new Option(p.name, p.id, false, p.id === (existing && existing.action)));
     });
     if (existing && existing.action !== 'direct') sel.value = existing.action;
 
     var addBtn = document.createElement('button');
     addBtn.className = 'btn btn-primary btn-xs site-btn';
-    addBtn.innerHTML = iconSvg('plus', 12) + '<span></span>';
+    addBtn.innerHTML = icon('plus', 11) + '<span></span>';
     addBtn.querySelector('span').textContent = i18n.t('popup.excAdd');
 
     function doSave() {
@@ -119,7 +168,7 @@
       rmBtn = document.createElement('button');
       rmBtn.className = 'btn-icon danger';
       rmBtn.title = i18n.t('profiles.delete');
-      rmBtn.innerHTML = iconSvg('x', 12);
+      rmBtn.innerHTML = icon('xmark', 12);
       rmBtn.onclick = function () {
         sendMsg({ type: 'update-state', mutator: { removeExceptionId: existing.id } }).then(function (res) {
           if (res && res.ok && res.state) {
@@ -135,9 +184,10 @@
     var head = document.createElement('div');
     head.className = 'site-head';
     head.innerHTML =
-      '<span class="site-globe">' + iconSvg('globe', 13) + '</span>' +
+      '<span class="site-globe">' + icon('globe', 13) + '</span>' +
       '<span class="site-label">' + escapeHtml(i18n.t('popup.thisSite')) + '</span>' +
       '<span class="site-host mono" title="' + escapeHtml(TAB.host) + '">' + escapeHtml(TAB.host) + '</span>' +
+      (d.reason === 'iran' ? '<span class="chip chip-ok site-chip">' + escapeHtml(i18n.t('iran.chip')) + '</span>' : '') +
       (existing ? '<span class="chip chip-ok site-chip">' + escapeHtml(i18n.t('popup.excActive')) + '</span>' : '') +
       '<span class="chip site-chip route-chip">' + escapeHtml(routeLabel) + '</span>';
     card.appendChild(head);
@@ -185,13 +235,14 @@
       var on = S.applied && S.mode === 'profile' && S.currentProfileId === p.id;
       var d = document.createElement('div');
       d.className = 'pitem' + (on ? ' on' : '');
+      d.style.animationDelay = Math.min(i * 0.02, 0.2) + 's';
       d.innerHTML =
-        '<span class="avatar" style="background:' + gradCss(p.color) + '">' + (p.icon || '🌐') + '</span>' +
+        '<span class="avatar" style="background:' + gradCss(p.color) + '">' + icon(migrateProfileIcon(p.icon), 15) + '</span>' +
         '<div class="p-info">' +
           '<div class="p-name">' + escapeHtml(p.name) + ' <span class="chip">' + escapeHtml(protoById(p.protocol).id.toUpperCase()) + '</span></div>' +
           '<div class="p-addr">' + escapeHtml(p.host) + ':' + p.port + '</div>' +
         '</div>' +
-        (on ? '<span class="p-check">' + iconSvg('check', 12) + '</span>' : '');
+        (on ? '<span class="p-check">' + icon('check', 11) + '</span>' : '');
       d.onclick = function () { switchTo('profile', p.id); };
       list.appendChild(d);
     });
@@ -201,14 +252,18 @@
     document.documentElement.dir = i18n.lang() === 'fa' ? 'rtl' : 'ltr';
     renderHero();
     renderModes();
+    renderIranRow();
+    renderUpdBanner();
     renderSiteCard();
     renderList($('searchInput') ? $('searchInput').value : '');
     $('searchWrap').hidden = S.profiles.length <= 6;
-    $('btnOptions').innerHTML = iconSvg('gear', 16);
+    $('btnOptions').innerHTML = icon('sliders', 15);
     $('btnOptions').title = i18n.t('popup.settings');
-    $('btnTest').innerHTML = iconSvg('zap', 12) + ' ' + i18n.t('popup.test');
-    $('popVer').textContent = 'v' + PFM.VERSION;
+    $('btnTest').innerHTML = icon('bolt', 12) + ' ' + i18n.t('popup.test');
     $('searchInput').placeholder = i18n.t('popup.search');
+    $('ipChip').innerHTML = icon('location-dot', 11) + '<span class="mono">' + i18n.t('popup.ip') + '</span>';
+    $('ipChip').title = i18n.t('popup.ipHint');
+    $('creditLink').textContent = i18n.t('popup.madeBy');
   }
   /* backwards-compatible name used elsewhere */
   var renderAll = UI_renderAll;
@@ -250,14 +305,47 @@
     out.innerHTML = '<span class="spinner"></span>';
     sendMsg({ type: 'test-latency' }).then(function (res) {
       btn.disabled = false;
-      if (res && res.ok) {
+      if (res && res.ok && typeof res.ms === 'number') {
         var cls = res.ms < 300 ? 'ok' : (res.ms < 900 ? 'mid' : 'bad');
         out.className = 'mono ' + cls;
-        out.textContent = res.ms + ' ms';
-        if (lat) { lat.textContent = res.ms + ' ms'; lat.classList.add('show'); }
+        out.textContent = i18n.fmtNum(res.ms) + ' ms';
+        if (lat) { lat.textContent = i18n.fmtNum(res.ms) + ' ms'; lat.classList.add('show'); }
       } else {
         out.className = 'mono bad';
         out.textContent = i18n.t('popup.testFail');
+      }
+    });
+  }
+
+  /* ---------- exit IP check ---------- */
+  function runIpCheck() {
+    var chip = $('ipChip');
+    chip.classList.add('busy');
+    chip.innerHTML = icon('location-dot', 11) + '<span class="spinner"></span>';
+    sendMsg({ type: 'ip-check' }).then(function (res) {
+      chip.classList.remove('busy');
+      var txt;
+      if (res && res.ok) {
+        txt = res.ip + (res.loc ? ' · ' + res.loc : '');
+        chip.classList.add('has-ip');
+      } else {
+        txt = i18n.t('popup.ip');
+        chip.classList.remove('has-ip');
+      }
+      chip.innerHTML = icon('location-dot', 11) + '<span class="mono">' + escapeHtml(txt) + '</span>';
+      if (!res || !res.ok) toast(i18n.t('popup.ipFail'));
+    });
+  }
+
+  /* ---------- update info ---------- */
+  function loadUpdateInfo() {
+    var dismissed = null;
+    try { dismissed = localStorage.getItem('pfm:updDismissed'); } catch (e) { /* ignore */ }
+    sendMsg({ type: 'get-update' }).then(function (res) {
+      if (res && res.ok && res.update) {
+        UPDATE = res.update;
+        UPDATE.dismissed = (dismissed && dismissed === UPDATE.latest);
+        renderUpdBanner();
       }
     });
   }
@@ -270,6 +358,18 @@
       applyUiTheme(S);
       renderAll();
       loadActiveTab();
+      loadUpdateInfo();
+      /* flag from the background (kill switch) if present */
+      try {
+        chrome.runtime.sendMessage({ type: 'get-state' }, function (res) {
+          if (chrome.runtime.lastError) return;
+          if (res && res.ok && res.state) {
+            S = res.state;
+            S.__down = !!res.down;
+            renderAll();
+          }
+        });
+      } catch (e) { /* ignore */ }
     });
 
     $('btnOptions').onclick = function () {
@@ -278,6 +378,7 @@
       }
     };
     $('btnTest').onclick = runTest;
+    $('ipChip').onclick = runIpCheck;
     $('searchInput').addEventListener('input', function (e) {
       renderList(e.target.value);
     });

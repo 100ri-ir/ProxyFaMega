@@ -1,4 +1,6 @@
-/* ProxyFaMega — background event page (Firefox MV2) */
+/* ProxyFaMega — background event page (Firefox MV2)
+   v2.4: latency-fix, anti-leak (WebRTC shield, kill switch, persistent
+   background), Iran-direct routing, GitHub update checker, exit-IP check. */
 'use strict';
 
 var api = (typeof browser !== 'undefined' && browser.storage) ? browser : chrome;
@@ -7,6 +9,7 @@ var badgeApi = api.browserAction || api.action;
 
 var state = null;
 var listenerOn = false;
+var downFlag = false;
 
 function log() {
   var args = Array.prototype.slice.call(arguments);
@@ -18,8 +21,22 @@ function reloadState() {
   return Store.load().then(function (st) {
     state = st;
     i18n.setLang(st.settings.lang || 'fa');
-    return st;
+    return loadDownFlag().then(function () { return st; });
   });
+}
+
+function loadDownFlag() {
+  return api.storage.local.get([PFM.KEY_DOWN]).then(function (res) {
+    var d = res && res[PFM.KEY_DOWN];
+    downFlag = !!(d && d.down);
+  }).catch(function () { /* ignore */ });
+}
+
+function setDown(flag) {
+  if (downFlag === flag) return;
+  downFlag = flag;
+  api.storage.local.set({ [PFM.KEY_DOWN]: { down: flag, at: Date.now() } }).catch(function () { /* ignore */ });
+  applyBadge();
 }
 
 /* ---------------- proxy (browser.proxy.onRequest) ---------------- */
@@ -60,11 +77,23 @@ function ensureListener() {
 
 function applyProxy() { ensureListener(); }
 
+/* ---------------- anti-leak: WebRTC shield ---------------- */
+/* Firefox: fully disable peer connections while the shield is on — the only
+   airtight way to stop WebRTC exposing the real IP behind a proxy. */
+function applyPrivacy() {
+  try {
+    if (!api.privacy || !api.privacy.network || !api.privacy.network.peerConnectionEnabled) return;
+    var on = !!(state && state.settings && state.settings.webRtcShield);
+    api.privacy.network.peerConnectionEnabled.set({ value: !on }).catch(function () { /* policy-locked */ });
+  } catch (e) { /* ignore */ }
+}
+
 /* ---------------- badge ---------------- */
 function badgeTextFor(st) {
   if (!st.settings.badge || !st.applied) return '';
   if (st.mode === 'direct') return 'OFF';
   if (st.mode === 'system') return 'SYS';
+  if (downFlag && st.mode === 'profile' && st.settings.killSwitch) return 'DOWN';
   if (st.mode === 'auto') return 'AUTO';
   var p = findProfile(st, st.currentProfileId);
   if (!p) return '';
@@ -73,6 +102,7 @@ function badgeTextFor(st) {
 }
 
 function badgeColorFor(st) {
+  if (downFlag && st.mode === 'profile' && st.settings.killSwitch) return '#DC2626';
   if (st.mode === 'auto') return themeById(st.settings.themeId).colors[0];
   var p = findProfile(st, st.currentProfileId);
   return p ? gradById(p.color).colors[0] : '#8A8F9E';
@@ -99,7 +129,7 @@ function rebuildMenus() {
       state.profiles.forEach(function (p) {
         api.contextMenus.create({
           id: 'pfm-p:' + p.id,
-          title: p.icon + '  ' + p.name,
+          title: p.name,
           type: 'radio',
           checked: state.applied && state.mode === 'profile' && state.currentProfileId === p.id,
           contexts: [MENU_CONTEXT],
@@ -116,6 +146,8 @@ function applyAll() {
   applyProxy();
   applyBadge();
   rebuildMenus();
+  applyPrivacy();
+  ensureAlarms();
 }
 
 /* ---------------- switching ---------------- */
@@ -148,7 +180,9 @@ function broadcast() {
   } catch (e) { /* no listener */ }
 }
 
-/* small state mutations sent by the popup (quick per-site exceptions) */
+/* small state mutations sent by the popup (quick per-site exceptions, toggles) */
+var SETTING_WHITELIST = ['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'badge'];
+
 function applyStateMutator(st, m) {
   if (!st || !m || typeof m !== 'object') return { error: 'bad-mutator' };
   if (!st.exceptions || typeof st.exceptions !== 'object') st.exceptions = { enabled: true, rules: [] };
@@ -167,29 +201,189 @@ function applyStateMutator(st, m) {
   if (m.removeExceptionId) {
     st.exceptions.rules = st.exceptions.rules.filter(function (r) { return r.id !== m.removeExceptionId; });
   }
+  if (m.setSetting) {
+    var key = m.setSetting.key;
+    if (SETTING_WHITELIST.indexOf(key) !== -1) st.settings[key] = m.setSetting.value;
+  }
+  if (m.addIranDomain) {
+    var dom = String(m.addIranDomain).trim().toLowerCase().replace(/^www\./, '').replace(/^\*\./, '');
+    if (dom && st.settings.iranExtra.indexOf(dom) === -1 && IRAN_DIRECT_DOMAINS.indexOf(dom) === -1) {
+      st.settings.iranExtra.push(dom);
+    }
+  }
   return { ok: true };
 }
 
-/* ---------------- latency test ---------------- */
+/* ---------------- network probes ---------------- */
+function fetchWithTimeout(url, ms) {
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, ms || 5000);
+  return fetch(url, { cache: 'no-store', signal: ctrl.signal }).then(function (r) {
+    clearTimeout(timer);
+    return r;
+  }, function (err) {
+    clearTimeout(timer);
+    throw err;
+  });
+}
+
+/* Connection test — v2.4 fix: performance.now()/Date.now() mix produced
+   absurd values like -1796114513124 ms. Now both ends use performance.now(). */
 function testLatency() {
   var tryOne = function (url) {
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, 5000);
-    var t0 = Date.now();
-    return fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'pfm=' + Date.now(), {
-      cache: 'no-store',
-      signal: ctrl.signal,
-    }).then(function () {
-      clearTimeout(timer);
-      return { ok: true, ms: Math.round(performance.now() - t0) };
-    }).catch(function () {
-      clearTimeout(timer);
-      return { ok: false };
-    });
+    var t0 = performance.now();
+    return fetchWithTimeout(url + (url.indexOf('?') === -1 ? '?' : '&') + 'pfm=' + Date.now(), 6000)
+      .then(function () {
+        var ms = Math.round(performance.now() - t0);
+        if (!isFinite(ms) || ms < 0) ms = 0;
+        return { ok: true, ms: ms };
+      })
+      .catch(function () {
+        return { ok: false };
+      });
   };
   return tryOne(TEST_ENDPOINTS[0]).then(function (r) {
     if (r.ok) return r;
     return tryOne(TEST_ENDPOINTS[1]);
+  });
+}
+
+/* Exit-IP check (Cloudflare trace) */
+function ipCheck() {
+  return fetchWithTimeout(IP_CHECK_URL, 7000).then(function (r) {
+    if (!r || r.status !== 200) return { ok: false };
+    return r.text().then(function (txt) {
+      var mIp = txt.match(/^ip=(.+)$/m);
+      var mLoc = txt.match(/^loc=(.+)$/m);
+      var mColo = txt.match(/^colo=(.+)$/m);
+      if (!mIp) return { ok: false };
+      return {
+        ok: true,
+        ip: mIp[1].trim(),
+        loc: mLoc ? mLoc[1].trim() : '',
+        colo: mColo ? mColo[1].trim() : '',
+      };
+    });
+  }).catch(function () { return { ok: false }; });
+}
+
+/* ---------------- kill switch watchdog ---------------- */
+function watchdogCheck() {
+  if (!state || !state.applied || state.mode !== 'profile' || !state.settings.killSwitch) return;
+  var p = findProfile(state, state.currentProfileId);
+  if (!p) return;
+  testLatency().then(function (r) {
+    if (r.ok) {
+      if (downFlag) setDown(false);
+      return;
+    }
+    if (!downFlag) {
+      setDown(true);
+      if (state.settings.notifications) {
+        try {
+          api.notifications.create({
+            type: 'basic',
+            iconUrl: api.runtime.getURL('assets/icons/icon128.png'),
+            title: PFM.NAME,
+            message: i18n.t('notify.down', { name: p.name }),
+          });
+        } catch (e) { /* ignore */ }
+      }
+    }
+  });
+}
+
+/* ---------------- GitHub update checker ---------------- */
+function getStorageUpdate() {
+  return api.storage.local.get([PFM.KEY_UPDATE]).then(function (res) { return res && res[PFM.KEY_UPDATE]; })
+    .catch(function () { return null; });
+}
+
+function setStorageUpdate(info) {
+  return api.storage.local.set({ [PFM.KEY_UPDATE]: info }).catch(function () { /* ignore */ });
+}
+
+function parseAtomFeed(text) {
+  try {
+    var entry = text.match(/<entry>[\s\S]*?<\/entry>/);
+    if (!entry) return null;
+    var t = entry[0].match(/<title>([^<]+)<\/title>/);
+    var l = entry[0].match(/<link[^>]*href="([^"]+)"/);
+    var ver = t && t[1].match(/(\d+\.\d+\.\d+)/);
+    if (!ver) return null;
+    return { tag: 'v' + ver[1], url: l ? l[1] : PFM.SITE + '/releases' };
+  } catch (e) { return null; }
+}
+
+function finishUpdate(tag, url, assets) {
+  var latest = String(tag || '').replace(/^v/i, '');
+  var newer = compareVersions(latest, PFM.VERSION) > 0;
+  var asset = null;
+  (assets || []).forEach(function (a) {
+    if (a && a.name && a.name.indexOf('-firefox.zip') !== -1 && a.name.slice(-4) === '.zip' && a.browser_download_url) {
+      asset = a.browser_download_url;
+    }
+  });
+  var info = { latest: latest, newer: newer, url: url || PFM.SITE + '/releases', asset: asset || (url || PFM.SITE + '/releases'), checkedAt: Date.now() };
+  return setStorageUpdate(info).then(function () {
+    if (newer && state && state.settings.autoUpdate && state.settings.notifications) {
+      try {
+        api.notifications.create({
+          type: 'basic',
+          iconUrl: api.runtime.getURL('assets/icons/icon128.png'),
+          title: PFM.NAME,
+          message: i18n.t('notify.update', { v: latest }),
+        });
+      } catch (e) { /* ignore */ }
+    }
+    return { ok: true, update: info, current: PFM.VERSION };
+  });
+}
+
+function checkForUpdate(manual) {
+  return getStorageUpdate().then(function (prev) {
+    var fresh = prev && prev.checkedAt && (Date.now() - prev.checkedAt < 6 * 3600 * 1000);
+    if (!manual && fresh) return { ok: true, update: prev, current: PFM.VERSION, skipped: true };
+    return fetchWithTimeout(UPDATE_API, 7000)
+      .then(function (r) {
+        if (r.status !== 200) return { error: 'http-' + r.status };
+        return r.json().then(function (rel) {
+          if (!rel || !rel.tag_name) return { error: 'bad-json' };
+          return finishUpdate(rel.tag_name, rel.html_url, rel.assets);
+        });
+      })
+      .catch(function () { return { error: 'api' }; })
+      .then(function (res) {
+        if (res && !res.error) return res;
+        return fetchWithTimeout(UPDATE_FEED, 7000)
+          .then(function (r) { return r.status === 200 ? r.text() : ''; })
+          .then(function (text) {
+            var atom = parseAtomFeed(text);
+            if (!atom) return { ok: true, error: 'offline', update: prev, current: PFM.VERSION };
+            return finishUpdate(atom.tag, atom.url, null);
+          })
+          .catch(function () { return { ok: true, error: 'offline', update: prev, current: PFM.VERSION }; });
+      });
+  });
+}
+
+/* ---------------- alarms ---------------- */
+function ensureAlarms() {
+  try {
+    if (!api.alarms || !api.alarms.create) return;
+    api.alarms.create('pfm-update', { delayInMinutes: 30, periodInMinutes: 720 });
+    api.alarms.create('pfm-watch', { delayInMinutes: 2, periodInMinutes: 2 });
+  } catch (e) { /* ignore */ }
+}
+
+function onAlarm(name) {
+  var ensure = state ? Promise.resolve(state) : reloadState();
+  ensure.then(function () {
+    if (name === 'pfm-update') {
+      if (state && state.settings.autoUpdate) checkForUpdate(false);
+    } else if (name === 'pfm-watch') {
+      watchdogCheck();
+    }
   });
 }
 
@@ -220,6 +414,7 @@ api.runtime.onInstalled.addListener(function (details) {
       applyAll();
     }
     purgeLegacyVpnData();
+    if (st.settings.autoUpdate) checkForUpdate(false);
   });
 });
 
@@ -227,6 +422,7 @@ api.runtime.onStartup.addListener(function () {
   purgeLegacyVpnData();
   reloadState().then(function (st) {
     applyAll();
+    if (st.settings.autoUpdate) checkForUpdate(false);
   });
 });
 
@@ -243,7 +439,7 @@ api.runtime.onMessage.addListener(function (msg, sender) {
     var ensure = state ? Promise.resolve(state) : reloadState();
     switch (msg.type) {
       case 'get-state':
-        return ensure.then(function () { return { ok: true, state: state }; });
+        return ensure.then(function () { return { ok: true, state: state, down: downFlag }; });
       case 'switch':
         return ensure.then(function () { return doSwitch(msg.mode, msg.profileId, !!msg.silent).then(function () { return { ok: true, state: state }; }); });
       case 'update-state':
@@ -260,6 +456,12 @@ api.runtime.onMessage.addListener(function (msg, sender) {
         return ensure.then(function () { applyAll(); return { ok: true }; });
       case 'test-latency':
         return testLatency();
+      case 'ip-check':
+        return ipCheck();
+      case 'get-update':
+        return getStorageUpdate().then(function (info) { return { ok: true, update: info, current: PFM.VERSION }; });
+      case 'check-update':
+        return ensure.then(function () { return checkForUpdate(true); });
       default:
         return { ok: false };
     }
@@ -268,6 +470,20 @@ api.runtime.onMessage.addListener(function (msg, sender) {
     return { ok: false, error: String(e) };
   });
 });
+
+if (api.alarms && api.alarms.onAlarm) {
+  api.alarms.onAlarm.addListener(function (a) { onAlarm(a && a.name); });
+}
+
+if (api.notifications && api.notifications.onClicked) {
+  api.notifications.onClicked.addListener(function (id) {
+    if (id !== 'pfm-update') return;
+    getStorageUpdate().then(function (info) {
+      var url = info && (info.asset || info.url);
+      if (url) { try { api.tabs.create({ url: url }); } catch (e) { /* ignore */ } }
+    });
+  });
+}
 
 if (api.commands && api.commands.onCommand) {
   api.commands.onCommand.addListener(function (cmd) {
@@ -301,4 +517,5 @@ if (api.contextMenus && api.contextMenus.onClicked) {
 reloadState().then(function (st) {
   applyAll();
   purgeLegacyVpnData();
+  if (st.settings.autoUpdate) checkForUpdate(false);
 }).catch(function (e) { log('init error:', e); });

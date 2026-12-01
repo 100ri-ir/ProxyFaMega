@@ -2,9 +2,11 @@
   "manifest_version": 3,
   "name": "ProxyFaMega",
   "short_name": "ProxyFaMega",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "default_locale": "fa",
   "description": "__MSG_extDescription__",
+  "homepage_url": "https://100ri.ir",
+  "author": "100ri.ir",
   "minimum_chrome_version": "111",
   "icons": {
     "16": "assets/icons/icon16.png",
@@ -32,6 +34,8 @@
   "permissions": [
     "storage",
     "proxy",
+    "privacy",
+    "alarms",
     "contextMenus",
     "notifications",
     "activeTab",
@@ -41,7 +45,10 @@
   ],
   "host_permissions": [
     "https://www.gstatic.com/*",
-    "https://cp.cloudflare.com/*"
+    "https://cp.cloudflare.com/*",
+    "https://www.cloudflare.com/*",
+    "https://api.github.com/*",
+    "https://github.com/*"
   ],
   "commands": {
     "cycle-next-profile": {

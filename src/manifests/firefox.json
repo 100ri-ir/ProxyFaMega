@@ -2,9 +2,15 @@
   "manifest_version": 2,
   "name": "ProxyFaMega",
   "short_name": "ProxyFaMega",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "default_locale": "fa",
   "description": "__MSG_extDescription__",
+  "author": "100ri.ir",
+  "homepage_url": "https://100ri.ir",
+  "developer": {
+    "name": "100ri.ir",
+    "url": "https://100ri.ir"
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "proxyfamega@proxyfamega.dev",
@@ -29,6 +35,7 @@
   },
   "background": {
     "scripts": [
+      "common/fa-icons.js",
       "common/constants.js",
       "common/i18n.js",
       "common/defaults.js",
@@ -37,7 +44,7 @@
       "common/theme.js",
       "background.js"
     ],
-    "persistent": false
+    "persistent": true
   },
   "options_ui": {
     "page": "options/options.html",
@@ -46,6 +53,8 @@
   "permissions": [
     "storage",
     "proxy",
+    "privacy",
+    "alarms",
     "contextMenus",
     "notifications",
     "activeTab",
@@ -54,6 +63,9 @@
     "unlimitedStorage",
     "https://www.gstatic.com/*",
     "https://cp.cloudflare.com/*",
+    "https://www.cloudflare.com/*",
+    "https://api.github.com/*",
+    "https://github.com/*",
     "<all_urls>"
   ],
   "commands": {

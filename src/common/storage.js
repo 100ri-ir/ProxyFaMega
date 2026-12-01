@@ -33,9 +33,14 @@ var Store = (function () {
     var d = defaultState();
     if (!st || typeof st !== 'object') return d;
     st.settings = Object.assign({}, d.settings, st.settings || {});
+    /* v2.4: iranExtra must stay an array of strings */
+    if (!Array.isArray(st.settings.iranExtra)) st.settings.iranExtra = [];
+    st.settings.iranExtra = st.settings.iranExtra.filter(function (x) { return x && typeof x === 'string'; });
     st.profiles = Array.isArray(st.profiles) ? st.profiles : [];
     st.profiles.forEach(function (p) {
       p.bypass = Array.isArray(p.bypass) ? p.bypass : (p.bypass ? String(p.bypass).split('\n') : []);
+      /* v2.4: emoji icons -> Font Awesome ids */
+      p.icon = migrateProfileIcon(p.icon);
     });
     if (!st.autoSwitch || typeof st.autoSwitch !== 'object') st.autoSwitch = d.autoSwitch;
     st.autoSwitch.defaultAction = st.autoSwitch.defaultAction || 'direct';

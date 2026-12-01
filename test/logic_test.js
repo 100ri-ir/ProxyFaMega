@@ -9,7 +9,7 @@ const SRC = path.join(__dirname, '..', 'src');
 const ctx = { console, Date, Math, JSON, RegExp, Promise, setTimeout };
 vm.createContext(ctx);
 
-for (const f of ['common/constants.js', 'common/i18n.js', 'common/defaults.js', 'common/matcher.js']) {
+for (const f of ['common/fa-icons.js', 'common/constants.js', 'common/i18n.js', 'common/defaults.js', 'common/matcher.js']) {
   vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f });
 }
 
@@ -24,6 +24,11 @@ const G = ctx;
 console.log('— defaults —');
 const defs = G.defaultState();
 ok(defs.settings.lang === 'fa', 'default language is fa');
+ok(defs.settings.iranDirect === true, 'Iran direct defaults ON');
+ok(defs.settings.webRtcShield === true, 'WebRTC shield defaults ON');
+ok(defs.settings.killSwitch === true, 'kill switch defaults ON');
+ok(defs.settings.autoUpdate === true, 'auto-update defaults ON');
+ok(Array.isArray(defs.settings.iranExtra) && defs.settings.iranExtra.length === 0, 'iranExtra starts empty');
 ok(defs.profiles.length === 10, '10 default app profiles');
 ok(!defs.profiles.some(p => p.id === 'arman-vpn'), 'the 100riVPN profile is gone with the module');
 const fxp = defs.profiles.find(p => p.id === 'firefox');
@@ -51,6 +56,8 @@ ok(!G.isLocalHost('google.com') && !G.isLocalHost('8.8.8.8'), 'non-local detecti
 
 console.log('— decideForUrl —');
 const st = G.defaultState();
+st.settings.iranDirect = false; /* classic routing — Iran-direct has its own section below */
+st.settings.killSwitch = false; /* classic fallback behavior — kill switch has its own section */
 st.mode = 'auto';
 st.autoSwitch.rules.push({ id: 'r1', type: 'domain', pattern: '*.youtube.com', action: 'hiddify', enabled: true });
 st.autoSwitch.rules.push({ id: 'r2', type: 'domain', pattern: '*.ir', action: 'direct', enabled: true });
@@ -160,6 +167,73 @@ G.i18n.setLang('en');
 ok(G.i18n.t('menu.direct') === 'Direct connection', 'en string');
 G.i18n.setLang('fa');
 ok(G.i18n.t('notify.switched', { name: 'X' }).includes('X'), 'interpolation');
+
+console.log('— v2.4: icon migration (emoji -> Font Awesome) —');
+ok(G.FA_ICONS && Object.keys(G.FA_ICONS).length >= 100, '100+ FA glyphs are bundled offline');
+ok(G.migrateProfileIcon('shield-halved') === 'shield-halved', 'FA id passes through');
+ok(G.migrateProfileIcon('🚀') === 'rocket', 'rocket emoji -> FA rocket');
+ok(G.migrateProfileIcon('🦊') === 'fire', 'fox emoji -> FA fire');
+ok(G.migrateProfileIcon('🛡️') === 'shield-halved', 'shield emoji (with VS16) -> FA shield-halved');
+ok(G.migrateProfileIcon('whatever-garbage') === 'globe', 'unknown icon falls back to globe');
+ok(G.PROFILE_ICONS.every(id => G.FA_ICONS[id]), 'every profile icon id exists in FA_ICONS');
+const defs2 = G.defaultState();
+ok(defs2.profiles.every(p => G.FA_ICONS[p.icon]), 'all 10 default profiles use valid FA icons');
+ok(defs2.profiles.find(p => p.id === 'firefox').icon === 'fire', 'Firefox profile keeps its fiery identity');
+
+console.log('— v2.4: version compare —');
+ok(G.compareVersions('2.4.0', '2.3.9') === 1, '2.4.0 > 2.3.9');
+ok(G.compareVersions('v2.4.0', '2.4.0') === 0, 'v-prefix tolerated');
+ok(G.compareVersions('2.4', '2.4.1') === -1, '2.4 < 2.4.1');
+ok(G.compareVersions('10.0.0', '9.9.9') === 1, 'numeric (not lexicographic) compare');
+
+console.log('— v2.4: Iran direct —');
+const ir = G.defaultState();
+ir.mode = 'profile';
+ir.currentProfileId = 'hiddify';
+ok(ir.settings.iranDirect === true, 'Iran direct is ON by default');
+let di = G.decideForUrl(ir, 'https://www.digikala.com/d', 'www.digikala.com');
+ok(di.action === 'direct' && di.reason === 'iran', 'digikala.com -> direct (iran) even in fixed-profile mode');
+di = G.decideForUrl(ir, 'https://gsm.ir/x', 'gsm.ir');
+ok(di.action === 'direct' && di.reason === 'iran', '.ir TLD -> direct (iran)');
+di = G.decideForUrl(ir, 'https://www.filimo.com/m', 'www.filimo.com');
+ok(di.action === 'direct' && di.reason === 'iran', 'filimo.com (non-.ir Iranian service) -> direct');
+di = G.decideForUrl(ir, 'https://www.youtube.com/', 'www.youtube.com');
+ok(di.action === 'hiddify' && di.reason === 'fixed', 'non-Iranian sites keep the profile');
+/* an exception beats the Iran toggle */
+ir.exceptions.rules.push({ id: 'ix1', type: 'domain', pattern: '*.aparat.com', action: 'tor', enabled: true });
+di = G.decideForUrl(ir, 'https://www.aparat.com/v', 'www.aparat.com');
+ok(di.action === 'tor' && di.reason === 'exception', 'an explicit exception beats the Iran-direct toggle');
+ir.exceptions.rules = [];
+/* user-added extra domains */
+ir.settings.iranExtra = ['mycompany.com'];
+di = G.decideForUrl(ir, 'https://portal.mycompany.com/', 'portal.mycompany.com');
+ok(di.action === 'direct' && di.reason === 'iran', 'user-added iranExtra domain -> direct (subdomain too)');
+/* toggle off */
+ir.settings.iranDirect = false;
+di = G.decideForUrl(ir, 'https://www.digikala.com/d', 'www.digikala.com');
+ok(di.action === 'hiddify' && di.reason === 'fixed', 'Iran direct OFF -> Iranian sites go through the profile');
+ok(G.isIranianHost(ir, 'sub.zoomit.ir') === true, 'isIranianHost: .ir subdomain');
+ok(G.isIranianHost(ir, 'notiranian.com') === false, 'isIranianHost: foreign domain');
+
+console.log('— v2.4: Iran-direct PAC —');
+const irPacSt = G.defaultState();
+irPacSt.mode = 'profile';
+irPacSt.currentProfileId = 'hiddify';
+ok(G.profileNeedsPac(irPacSt) === true, 'Iran direct ON (even with no exceptions) requires PAC routing');
+const irPac = G.buildPacForProfile(irPacSt);
+ok(irPac.includes('ir$'), 'profile PAC routes the .ir TLD direct');
+ok(irPac.includes('digikala.com'), 'profile PAC embeds known Iranian domains');
+ok(irPac.includes('return "SOCKS5 127.0.0.1:12334";'), 'profile PAC still falls back to the active profile');
+irPacSt.settings.iranDirect = false;
+ok(G.profileNeedsPac(irPacSt) === false, 'no exceptions + Iran OFF -> fixed_servers is enough');
+
+console.log('— v2.4: kill switch suppresses the direct fallback —');
+const ks = G.defaultState();
+ks.mode = 'auto';
+ks.settings.fallbackDirect = true;
+ok(G.pacFallbackSuffix(ks) === '', 'kill switch ON (default) suppresses ; DIRECT even with fallbackDirect');
+ks.settings.killSwitch = false;
+ok(G.pacFallbackSuffix(ks) === '; DIRECT', 'kill switch OFF + fallbackDirect -> ; DIRECT returns');
 
 console.log('');
 if (failures) { console.error(failures + ' FAILURES'); process.exit(1); }

@@ -34,6 +34,8 @@ var i18n = (function () {
     'menu.system': ['پروکسی سیستم', 'System proxy'],
     'menu.auto': ['سوییچ خودکار', 'Auto switch'],
     'notify.switched': ['«{name}» فعال شد', '"{name}" activated'],
+    'notify.down': ['⚠ پروکسی «{name}» پاسخ نمی‌دهد — ترافیک به‌صورت ناامن خارج نشده و سایت‌های پروکسی باز نمی‌شوند. کلید قطع اضطراری فعال است.', '⚠ Proxy "{name}" is not responding — traffic has NOT leaked out unprotected; proxied sites just fail. Kill switch is ON.'],
+    'notify.update': ['نسخهٔ جدید {v} منتشر شده — برای دانلود کلیک کنید', 'Version {v} is out — click to download'],
 
     /* ---------- popup ---------- */
     'popup.current': ['وضعیت فعلی', 'Current status'],
@@ -48,9 +50,28 @@ var i18n = (function () {
     'popup.excSaved': ['استثنا ذخیره شد', 'Exception saved'],
     'popup.excRemoved': ['استثنا حذف شد', 'Exception removed'],
     'popup.excHint': ['با استثنا، این سایت از مسیر خاص خودش باز می‌شود — حتی وقتی پروفایل دیگری فعال است', 'An exception gives this site its own route — even while another profile is active'],
+    'popup.proxyDown': ['پروکسی قطع است — در حال حافظ‌گذاری', 'Proxy is DOWN — holding traffic'],
+    'popup.iranDirect': ['سایت‌های ایرانی بدون پروکسی', 'Iranian sites without proxy'],
+    'popup.iranHint': ['دامنه‌های .ir و سایت‌های ایرانی شناخته‌شده همیشه مستقیم باز می‌شوند', '.ir domains and known Iranian sites always load directly'],
+    'popup.ip': ['IP من', 'My IP'],
+    'popup.ipHint': ['نمایش IP خروجی و کشور آن — همان چیزی که سایت‌ها می‌بینند', 'Show your exit IP and country — what websites actually see'],
+    'popup.ipFail': ['دریافت IP ناموفق بود', 'Could not fetch the IP'],
+    'popup.madeBy': ['ساختهٔ 100ri.ir', 'by 100ri.ir'],
     'mode.direct': ['مستقیم', 'Direct'],
     'mode.system': ['سیستم', 'System'],
     'mode.auto': ['خودکار', 'Auto'],
+
+    /* ---------- Iran direct ---------- */
+    'iran.on': ['سایت‌های ایرانی مستقیم باز می‌شوند', 'Iranian sites now load directly'],
+    'iran.off': ['سایت‌های ایرانی هم از پروکسی می‌روند', 'Iranian sites now go through the proxy'],
+    'iran.chip': ['ایران', 'Iran'],
+
+    /* ---------- update checker ---------- */
+    'upd.available': ['آمادهٔ نصب است', 'is available'],
+    'upd.get': ['دریافت', 'Get'],
+    'upd.upToDate': ['شما آخرین نسخه را دارید', 'You are on the latest version'],
+    'upd.checkedAt': ['آخرین بررسی', 'Last checked'],
+    'upd.err': ['بررسی به‌روزرسانی ناموفق بود', 'Update check failed'],
 
     /* ---------- dashboard ---------- */
     'dash.currentMode': ['حالت فعلی', 'Current mode'],
@@ -210,6 +231,38 @@ var i18n = (function () {
     'set.resetConfirm': ['همه پروفایل‌ها، قوانین و تنظیمات پاک و به حالت اول برمی‌گردند. برای تأیید کلمه بازنشانی را تایپ کنید.', 'All profiles, rules and settings return to factory state. Type the confirmation word.'],
     'set.resetDone': ['بازنشانی انجام شد', 'Reset complete'],
 
+    /* ---------- security (v2.4) ---------- */
+    'set.securityTitle': ['امنیت و ضد نشت', 'Security & anti-leak'],
+    'set.securityDesc': ['جلوی لو رفتن IP واقعی و نشت ترافیک را می‌گیرد. هر دو گزینه به‌صورت پیش‌فرض روشن هستند.', 'Stops your real IP from leaking and traffic from escaping the proxy. Both are ON by default.'],
+    'set.webRtc': ['سپر WebRTC', 'WebRTC shield'],
+    'set.webRtcDesc': ['WebRTC می‌تواند IP واقعی شما را حتی زیر پروکسی لو بدهد؛ با سپر، اتصالات UDP خارج از پروکسی مسدود می‌شود (فایرفاکس: خود WebRTC موقتاً خاموش می‌شود).', 'WebRTC can expose your real IP even under a proxy; the shield blocks UDP outside the proxy (Firefox: WebRTC itself is temporarily disabled).'],
+    'set.webRtcExample': ['مثال: تست سایت‌های «WebRTC leak» — IP واقعی نشان داده نمی‌شود', 'e.g. WebRTC-leak test sites no longer see your real IP'],
+    'set.killSwitch': ['کلید قطع اضطراری (Kill Switch)', 'Kill switch'],
+    'set.killSwitchDesc': ['اگر سرور پروکسی قطع شود، مرورگر به‌جای رفتن مستقیم (و لو دادن IP شما)، قطع می‌ماند و هشدار می‌گیرید؛ هر ۲ دقیقه سلامت مسیر بررسی و نشان آیکون «DOWN» می‌شود.', 'If the proxy dies, the browser fails loudly instead of falling back to direct (which would expose your IP); the route is probed every 2 minutes and the badge flips to DOWN.'],
+    'set.killSwitchExample': ['مثال: قطع شدن Hiddify → سایت‌ها باز نمی‌شوند اما IP شما لو نمی‌رود', 'e.g. Hiddify goes down → sites fail but your IP never leaks'],
+
+    /* ---------- Iran direct settings (v2.4) ---------- */
+    'set.iranTitle': ['سایت‌های ایرانی', 'Iranian sites'],
+    'set.iranDesc': ['با روشن بودن این حالت، دامنه‌های .ir و سایت‌های ایرانی شناخته‌شده (دیجی‌کالا، آپارات، فيليمو و…) در همه حالت‌ها مستقیم باز می‌شوند؛ هم سرعت بهتر هم مصرف کمتر پروکسی.', 'When on, .ir domains and well-known Iranian services (Digikala, Aparat, Filimo…) load directly in every mode — faster and saves proxy bandwidth.'],
+    'set.iran': ['ایران مستقیم', 'Iran direct'],
+    'set.iranOn': ['حالت «ایران مستقیم» فعال شد', 'Iran direct enabled'],
+    'set.iranOff': ['حالت «ایران مستقیم» خاموش شد', 'Iran direct disabled'],
+    'set.iranExtra': ['دامنه‌های ایرانی بیشتر (هر خط یک دامنه)', 'Extra Iranian domains (one per line)'],
+    'set.iranExtraDesc': ['دامنه‌هایی که در فهرست خودکار نیستند؛ مثلاً شرکت یا سرویس خاص خودتان. بدون www و با فرمت example.com بنویسید.', 'Domains missing from the built-in list; e.g. your own service. Write as example.com, no www.'],
+    'set.iranExtraExample': ['مثال: mycompany.com یا portal.example.org', 'e.g. mycompany.com or portal.example.org'],
+    'set.iranSaved': ['فهرست دامنه‌های ایرانی ذخیره شد', 'Iranian domain list saved'],
+
+    /* ---------- update settings (v2.4) ---------- */
+    'set.updateTitle': ['به‌روزرسانی خودکار از گیت‌هاب', 'Auto-update from GitHub'],
+    'set.updateDesc': ['هر ۱۲ ساعت یک‌بار آخرین نسخهٔ گیت‌هاب بررسی می‌شود؛ اگر نسخهٔ جدیدی باشد، در پاپ‌آپ و با اعلان به شما خبر می‌دهد. هیچ داده‌ای از شما به هیچ سروری ارسال نمی‌شود — فقط یک درخواست عمومی خواندنِ انتشارهاست.', 'Checks GitHub for a newer release every 12 hours; a banner in the popup plus a notification lets you know. Nothing about you is sent anywhere — it is a plain public releases request.'],
+    'set.autoUpdate': ['بررسی خودکار به‌روزرسانی', 'Automatic update check'],
+    'set.autoUpdateDesc': ['اگر روشن باشد، خودکار بررسی می‌کند؛ در غیر این صورت فقط با دکمهٔ «بررسی کن».', 'When on it checks automatically; otherwise only via the Check button.'],
+    'set.autoUpdateExample': ['مثال: انتشار نسخهٔ ۲.۵ → اعلان «نسخهٔ جدید 2.5.0 منتشر شده»', 'e.g. v2.5 ships → "Version 2.5.0 is out" notification'],
+    'set.checkNow': ['بررسی کن', 'Check now'],
+    'set.currentVersion': ['نسخهٔ نصب‌شده', 'Installed version'],
+    'set.latestVersion': ['آخرین نسخهٔ گیت‌هاب', 'Latest on GitHub'],
+    'set.releasesPage': ['صفحهٔ نسخه‌ها', 'Releases page'],
+
     /* ---------- backup ---------- */
     'bk.exportTitle': ['خروجی گرفتن', 'Export'],
     'bk.exportDesc': ['از همه‌چیز یا فقط پروفایل‌ها/تنظیمات فایل پشتیبان بسازید. با رمز، خروجی AES-256 رمزدار می‌شود.', 'Create a backup of everything or just profiles/settings. With a password it is AES-256 encrypted.'],
@@ -259,6 +312,8 @@ var i18n = (function () {
     'bk.noSnap': ['هنوز نسخه‌ای ذخیره نشده', 'No snapshots yet'],
 
     /* ---------- about ---------- */
+    'about.madeBy': ['ساخته شده با ❤ توسط', 'Made with ❤ by'],
+    'about.madeByName': ['100ri.ir', '100ri.ir'],
     'about.features': ['چه چیزهایی دارد؟', 'What is inside?'],
     'about.f1': ['۱۰ پروفایل آماده برای Hiddify، v2rayN، NekoBox، Happ، Clash، Firefox، Tor، Psiphon و…', '10 ready profiles for Hiddify, v2rayN, NekoBox, Happ, Clash, Firefox, Tor, Psiphon…'],
     'about.f2': ['استثنای سراسری برای هر سایت (مستقیم یا پروفایل دیگر، حتی در حالت پروفایل ثابت) + سوییچ خودکار با قوانین دامنه/آدرس/Regex و پیش‌تنظیم «ایران مستقیم»', 'Per-site exceptions (direct or another profile — even in fixed-profile mode) + auto-switch with domain/URL/regex rules and the "Iran direct" preset'],
@@ -267,6 +322,10 @@ var i18n = (function () {
     'about.f5': ['ذخیره خودکار همه تغییرات + همگام‌سازی اختیاری بین دستگاه‌ها', 'Autosave for every change + optional cross-device sync'],
     'about.f6': ['میان‌بر صفحه‌کلید، منوی راست‌کلیک و تست سرعت اتصال', 'Keyboard shortcuts, right-click menu, connection test'],
     'about.f7': ['بدون هیچ جمع‌آوری داده — همه‌چیز فقط روی دستگاه شما', 'Zero data collection — everything stays on your device'],
+    'about.f8': ['امنیت و ضدنشت: سپر WebRTC، کلید قطع اضطراری، DNS از راه دور و حالت «ایران مستقیم»', 'Security & anti-leak: WebRTC shield, kill switch, remote DNS and the Iran-direct mode'],
+    'about.f9': ['به‌روزرسانی خودکار از گیت‌هاب و نمایش IP خروجی با یک کلیک', 'Auto-update checks from GitHub and one-click exit-IP display'],
+    'about.icons': ['آیکون‌ها', 'Icons'],
+    'about.iconsDesc': ['آیکون‌های Font Awesome Free 6 (مجوز CC BY 4.0) به‌صورت آفلاین داخل افزونه قرار گرفته‌اند — © Fonticons, Inc. فونت فارسی وزیرمتن توسط راستی‌کردار.', 'Font Awesome Free 6 icons (CC BY 4.0) are bundled offline — © Fonticons, Inc. Persian font Vazirmatn by rastikerdar.'],
     'about.credits': ['سپاس و اعتبارها', 'Credits'],
     'about.creditsDesc': ['این پروژه با الهام از افزونه‌های بزرگ مدیریت پروکسی ساخته شده و قدردان زحمات جامعه متن‌باز فارسی است.', 'Inspired by the great proxy-manager extensions; grateful to the Persian open-source community.'],
     'about.privacy': ['حریم خصوصی', 'Privacy'],

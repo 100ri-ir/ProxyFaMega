@@ -3,12 +3,23 @@
 
 var PFM = {
   NAME: 'ProxyFaMega',
-  VERSION: '2.3.0',
+  VERSION: '2.4.0',
   KEY_STATE: 'pfm:state',
   KEY_SNAPSHOTS: 'pfm:snapshots',
+  KEY_UPDATE: 'pfm:update',
+  KEY_DOWN: 'pfm:down',
   SITE: 'https://github.com/100ri-ir/ProxyFaMega',
+  AUTHOR: '100ri.ir',
+  AUTHOR_URL: 'https://100ri.ir',
   MAX_SNAPSHOTS: 10,
 };
+
+/* Update checker (GitHub releases — no account, no tracking) */
+var UPDATE_API = 'https://api.github.com/repos/100ri-ir/ProxyFaMega/releases/latest';
+var UPDATE_FEED = 'https://github.com/100ri-ir/ProxyFaMega/releases.atom';
+
+/* Exit-IP check (Cloudflare trace — only on user request) */
+var IP_CHECK_URL = 'https://www.cloudflare.com/cdn-cgi/trace';
 
 /* Supported proxy protocols */
 var PROTOCOLS = [
@@ -53,13 +64,51 @@ function gradDark(id) {
   return gradById(id).colors[1];
 }
 
-/* Curated emoji set for profile icons */
-var PROFILE_EMOJIS = [
-  '🛡️', '🚀', '⚡', '🐱', '🦊', '🌊', '👻', '🧅', '🐦', '😻',
-  '🥷', '🛰️', '🔥', '❄️', '🌈', '💜', '🎯', '🐉', '🍕', '🎧',
-  '🧲', '💎', '🦅', '🎭', '🐢', '🌸', '🌞', '🌙', '⭐', '🍀',
-  '🧿', '🎲', '🎺', '🪐', '🍀', '🎈',
+/* Font Awesome profile identity icons (replaces the old emoji set — crisp, offline, professional) */
+var PROFILE_ICONS = [
+  'shield-halved', 'rocket', 'bolt', 'cat', 'heart', 'water', 'fire',
+  'ghost', 'user-secret', 'dove', 'user-ninja', 'satellite', 'snowflake',
+  'rainbow', 'star', 'bullseye', 'dragon', 'pizza-slice', 'headphones',
+  'magnet', 'gem', 'skull', 'masks-theater', 'tower-broadcast',
+  'bolt-lightning', 'crown', 'dice', 'box-open', 'moon', 'sun',
+  'cloud-bolt', 'flag', 'anchor', 'key', 'paper-plane', 'robot',
+  'code-branch', 'seedling', 'leaf', 'music', 'eye', 'parachute-box',
 ];
+
+function isProfileIcon(id) {
+  return typeof id === 'string' && PROFILE_ICONS.indexOf(id) !== -1;
+}
+
+/* Old emoji icons -> Font Awesome ids (v2.3 -> v2.4 migration) */
+var EMOJI_TO_FA = {
+  '\u{1F6E1}\uFE0F': 'shield-halved', '\u{1F680}': 'rocket', '\u26A1': 'bolt',
+  '\u{1F431}': 'cat', '\u{1F98A}': 'fire', '\u{1F30A}': 'water',
+  '\u{1F47B}': 'ghost', '\u{1F385}': 'user-secret', '\u{1F426}': 'dove',
+  '\u{1F63B}': 'heart', '\u{1F977}': 'user-ninja', '\u{1F6F0}\uFE0F': 'satellite',
+  '\u{1F525}': 'fire', '\u2744\uFE0F': 'snowflake', '\u{1F308}': 'rainbow',
+  '\u{1F49C}': 'heart', '\u{1F3AF}': 'bullseye', '\u{1F409}': 'dragon',
+  '\u{1F355}': 'pizza-slice', '\u{1F3A7}': 'headphones', '\u{1F9F2}': 'magnet',
+  '\u{1F48E}': 'gem', '\u{1F985}': 'dove', '\u{1F3AD}': 'masks-theater',
+  '\u{1F422}': 'anchor', '\u{1F338}': 'seedling', '\u{1F31E}': 'sun',
+  '\u{1F319}': 'moon', '\u2B50': 'star', '\u{1F340}': 'leaf',
+  '\u{1F9FF}': 'eye', '\u{1F3B2}': 'dice', '\u{1F3BA}': 'music',
+  '\u{1FA90}': 'moon', '\u{1F388}': 'parachute-box', '\u{1F310}': 'globe',
+};
+
+/* default FA id for a legacy/unknown profile icon */
+function migrateProfileIcon(icon) {
+  if (isProfileIcon(icon)) return icon;
+  if (icon) {
+    if (EMOJI_TO_FA[icon]) return EMOJI_TO_FA[icon];
+    if (FA_ICONS[icon]) return icon; /* any known FA glyph */
+    /* variation-selector-insensitive emoji lookup */
+    var bare = String(icon).replace(/\uFE0F/g, '');
+    for (var k in EMOJI_TO_FA) {
+      if (k.replace(/\uFE0F/g, '') === bare) return EMOJI_TO_FA[k];
+    }
+  }
+  return 'globe';
+}
 
 /* Professional themes — each with light & dark palettes (same slots as before,
    retuned: muted, flat, work-friendly; no candy gradients) */
@@ -121,3 +170,15 @@ var TEST_ENDPOINTS = [
   'https://www.gstatic.com/generate_204',
   'https://cp.cloudflare.com/generate_204',
 ];
+
+/* Compare dotted versions: -1 | 0 | 1 */
+function compareVersions(a, b) {
+  var pa = String(a || '').replace(/^v/i, '').split('.');
+  var pb = String(b || '').replace(/^v/i, '').split('.');
+  for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+    var na = parseInt(pa[i], 10) || 0;
+    var nb = parseInt(pb[i], 10) || 0;
+    if (na !== nb) return na < nb ? -1 : 1;
+  }
+  return 0;
+}

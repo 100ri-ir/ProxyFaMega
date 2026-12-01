@@ -26,8 +26,8 @@ VIEWS.dashboard = {
 
     /* identity tile: profile emoji on its color, or a mode glyph */
     var tile = info.profile
-      ? UI.el('span', { class: 'avatar hero-avatar', style: { background: gradCss(info.profile.color) }, text: info.icon || '🌐' })
-      : UI.el('span', { class: 'avatar hero-avatar mode-tile', html: UI.icon(info.svg || 'info', 20) });
+      ? UI.el('span', { class: 'avatar hero-avatar', style: { background: gradCss(info.profile.color) }, html: UI.profileIcon(info.profile.icon, 19) })
+      : UI.el('span', { class: 'avatar hero-avatar mode-tile', html: UI.icon(info.svg || 'circle-info', 20) });
 
     var hero = UI.el('section', { class: 'card hero-card' }, [
       tile,
@@ -83,7 +83,7 @@ VIEWS.dashboard = {
     st.profiles.slice(0, 9).forEach(function (p) {
       var on = st.applied && st.mode === 'profile' && st.currentProfileId === p.id;
       var b = UI.el('button', { class: 'qp' + (on ? ' on' : '') }, [
-        UI.el('span', { class: 'avatar sm', style: { background: gradCss(p.color) }, text: p.icon || '🌐' }),
+        UI.el('span', { class: 'avatar sm', style: { background: gradCss(p.color) }, html: UI.profileIcon(p.icon, 13) }),
         UI.el('div', { style: { minWidth: 0 } }, [
           UI.el('div', { class: 'q-name', text: p.name }),
           UI.el('div', { class: 'q-port', text: p.host + ':' + p.port }),

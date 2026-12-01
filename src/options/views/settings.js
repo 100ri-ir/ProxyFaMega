@@ -184,6 +184,143 @@ VIEWS.settings = {
     }));
     root.appendChild(behCard);
 
+    /* ================================================================
+       SECTION — Security & anti-leak (v2.4)
+       ================================================================ */
+    root.appendChild(secHead('shield-halved', T('set.securityTitle'), 'g2'));
+    var secCard = UI.el('section', { class: 'card' }, [
+      UI.el('div', { class: 'card-title', html: UI.icon('shield-halved', 16) + '<span></span>' }),
+      UI.el('div', { class: 'card-desc', text: T('set.securityDesc') }),
+    ]);
+    secCard.querySelector('.card-title span').textContent = T('set.securityTitle');
+
+    function secToggleRow(key, titleK, descK, exK, onChange) {
+      var tog = UI.el('label', { class: 'toggle' }, [
+        UI.el('input', { type: 'checkbox', checked: !!s[key] }),
+        UI.el('span', { class: 'track' }),
+      ]);
+      tog.querySelector('input').onchange = function (e) {
+        App.update(function (stx) { stx.settings[key] = e.target.checked; }, { rerender: false });
+        UI.sendMsg({ type: 'apply' }).then(function () {});
+        if (onChange) onChange(e.target.checked);
+      };
+      secCard.appendChild(setRow({ title: T(titleK), desc: T(descK), example: T(exK), ctrl: tog }));
+    }
+
+    secToggleRow('webRtcShield', 'set.webRtc', 'set.webRtcDesc', 'set.webRtcExample');
+    secToggleRow('killSwitch', 'set.killSwitch', 'set.killSwitchDesc', 'set.killSwitchExample');
+    root.appendChild(secCard);
+
+    /* ================================================================
+       SECTION — Iranian sites (v2.4)
+       ================================================================ */
+    root.appendChild(secHead('flag', T('set.iranTitle'), 'g7'));
+    var iranCard = UI.el('section', { class: 'card' }, [
+      UI.el('div', { class: 'card-title', html: UI.icon('flag', 16) + '<span></span>' }),
+      UI.el('div', { class: 'card-desc', text: T('set.iranDesc') }),
+    ]);
+    iranCard.querySelector('.card-title span').textContent = T('set.iranTitle');
+
+    var iranTog = UI.el('label', { class: 'toggle' }, [
+      UI.el('input', { type: 'checkbox', checked: !!s.iranDirect }),
+      UI.el('span', { class: 'track' }),
+    ]);
+    iranTog.querySelector('input').onchange = function (e) {
+      var on = e.target.checked;
+      App.update(function (stx) { stx.settings.iranDirect = on; }, { rerender: false });
+      UI.sendMsg({ type: 'apply' }).then(function () {});
+      UI.toast(T(on ? 'set.iranOn' : 'set.iranOff'), 'ok');
+    };
+    iranCard.appendChild(setRow({
+      title: T('set.iran'),
+      desc: T('set.iranDesc'),
+      example: T('set.iranExtraExample'),
+      ctrl: iranTog,
+    }));
+
+    /* extra Iranian domains editor */
+    var iranTa = UI.el('textarea', { class: 'textarea mono', dir: 'ltr', placeholder: 'mycompany.com' });
+    iranTa.value = (s.iranExtra || []).join('\n');
+    var iranSaveBtn = UI.el('button', { class: 'btn btn-sm btn-primary', html: UI.icon('check', 13) + '<span></span>' });
+    iranSaveBtn.querySelector('span').textContent = T('common.save');
+    iranSaveBtn.onclick = function () {
+      var list = iranTa.value.split('\n').map(function (x) { return x.trim().toLowerCase().replace(/^www\./, '').replace(/^\*\./, ''); })
+        .filter(function (x) { return x && /^[a-z0-9.-]+$/.test(x); });
+      App.update(function (stx) { stx.settings.iranExtra = list; }, { rerender: false });
+      UI.sendMsg({ type: 'apply' }).then(function () {});
+      UI.toast(T('set.iranSaved'), 'ok');
+    };
+    iranCard.appendChild(UI.el('div', { class: 'col', style: { gap: '7px', marginTop: '4px' } }, [
+      UI.el('div', { class: 'label', text: T('set.iranExtra') }),
+      iranTa,
+      UI.el('div', { class: 'row', style: { justifyContent: 'flex-end' } }, [iranSaveBtn]),
+      UI.el('div', { class: 'hint', text: T('set.iranExtraDesc') }),
+    ]));
+    root.appendChild(iranCard);
+
+    /* ================================================================
+       SECTION — Auto-update from GitHub (v2.4)
+       ================================================================ */
+    root.appendChild(secHead('cloud-arrow-down', T('set.updateTitle'), 'g5'));
+    var updCard = UI.el('section', { class: 'card' }, [
+      UI.el('div', { class: 'card-title', html: UI.icon('cloud-arrow-down', 16) + '<span></span>' }),
+      UI.el('div', { class: 'card-desc', text: T('set.updateDesc') }),
+    ]);
+    updCard.querySelector('.card-title span').textContent = T('set.updateTitle');
+
+    var updTog = UI.el('label', { class: 'toggle' }, [
+      UI.el('input', { type: 'checkbox', checked: !!s.autoUpdate }),
+      UI.el('span', { class: 'track' }),
+    ]);
+    updTog.querySelector('input').onchange = function (e) {
+      App.update(function (stx) { stx.settings.autoUpdate = e.target.checked; }, { rerender: false });
+      if (e.target.checked) UI.sendMsg({ type: 'check-update' }).then(function () { renderUpdateStatus(); });
+    };
+    updCard.appendChild(setRow({
+      title: T('set.autoUpdate'),
+      desc: T('set.autoUpdateDesc'),
+      example: T('set.autoUpdateExample'),
+      ctrl: updTog,
+    }));
+
+    var updStatus = UI.el('div', { class: 'row', style: { marginTop: '4px', flexWrap: 'wrap' } });
+    updCard.appendChild(updStatus);
+    var checkBtn = UI.el('button', { class: 'btn btn-sm btn-primary', html: UI.icon('arrow-rotate-right', 13) + '<span></span>' });
+    checkBtn.querySelector('span').textContent = T('set.checkNow');
+    checkBtn.onclick = function () {
+      checkBtn.disabled = true;
+      updStatus.innerHTML = '<span class="spinner"></span>';
+      UI.sendMsg({ type: 'check-update' }).then(function (res) {
+        checkBtn.disabled = false;
+        renderUpdateStatus(res && res.update, res && res.error);
+      });
+    };
+    updCard.appendChild(UI.el('div', { class: 'row', style: { marginTop: '7px', justifyContent: 'flex-end' } }, [
+      UI.el('a', { class: 'btn btn-sm', href: PFM.SITE + '/releases', target: '_blank', rel: 'noopener noreferrer', html: UI.icon('github', 13) + '<span></span>' }),
+      checkBtn,
+    ]));
+    var relLink = updCard.querySelector('a.btn span');
+    if (relLink) relLink.textContent = T('set.releasesPage');
+
+    function renderUpdateStatus(info, err) {
+      updStatus.innerHTML = '';
+      var parts = [];
+      parts.push(UI.el('span', { class: 'chip', text: T('set.currentVersion') + ': v' + PFM.VERSION }));
+      if (err && !info) {
+        parts.push(UI.el('span', { class: 'chip chip-warn', text: T('upd.err') }));
+      } else if (info) {
+        parts.push(UI.el('span', { class: 'chip' + (info.newer ? ' chip-warn' : ' chip-ok'),
+          text: T('set.latestVersion') + ': v' + info.latest + (info.newer ? '' : ' — ' + T('upd.upToDate')) }));
+        if (info.checkedAt) parts.push(UI.el('span', { class: 'chip', text: T('upd.checkedAt') + ': ' + i18n.fmtDate(info.checkedAt) }));
+      }
+      parts.forEach(function (p) { updStatus.appendChild(p); });
+    }
+    /* seed from the background's cached info */
+    UI.sendMsg({ type: 'get-update' }).then(function (res) {
+      if (res && res.ok) renderUpdateStatus(res.update, null);
+    });
+    root.appendChild(updCard);
+
     /* ---- shortcuts ---- */
     var isFirefox = navigator.userAgent.indexOf('Firefox') !== -1;
     var kbdCard = UI.el('section', { class: 'card' }, [
