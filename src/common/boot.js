@@ -63,6 +63,15 @@
             { id: 'demo-r2', type: 'domain', pattern: '*.aparat.com', action: 'direct', enabled: true },
           ];
           mem[PFM_KEY] = s;
+          /* demo geo: an active German exit so the geo pill + security center
+             render fully in previews and screenshots */
+          if (!mem['pfm:geo']) {
+            mem['pfm:geo'] = {
+              ok: true, ip: '185.51.200.77', cc: 'DE', country: 'Germany',
+              city: 'Frankfurt', isp: 'Hetzner Online GmbH', tz: 'Europe/Berlin',
+              at: Date.now(),
+            };
+          }
         }
       }
       return mem[PFM_KEY];
@@ -129,7 +138,7 @@
             if (m.removeExceptionId) s2.exceptions.rules = s2.exceptions.rules.filter(function (r) { return r.id !== m.removeExceptionId; });
             if (m.setSetting) {
               var k = m.setSetting.key;
-              if (['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'badge'].indexOf(k) !== -1) {
+              if (['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'tzMask'].indexOf(k) !== -1) {
                 s2.settings[k] = m.setSetting.value;
               }
             }
@@ -144,13 +153,23 @@
               .catch(function () { resolve({ ok: false }); });
           } else if (msg.type === 'ip-check') {
             setTimeout(function () {
-              resolve({ ok: true, ip: '185.51.' + (200 + Math.floor(Math.random() * 40)) + '.' + (2 + Math.floor(Math.random() * 250)), loc: 'NL', colo: 'AMS' });
-            }, 600);
+              /* demo exit: a German VPN endpoint — feeds the geo pill, the
+                 security center and the timezone-mismatch check in previews */
+              resolve({
+                ok: true,
+                ip: '185.51.200.' + (10 + Math.floor(Math.random() * 200)),
+                cc: 'DE', country: 'Germany', city: 'Frankfurt',
+                isp: 'Hetzner Online GmbH', tz: 'Europe/Berlin',
+                at: Date.now(),
+              });
+            }, 700);
+          } else if (msg.type === 'get-geo') {
+            resolve({ ok: true, geo: mem['pfm:geo'] || null });
           } else if (msg.type === 'get-update') {
             var upd = mem['pfm:update'];
-            resolve({ ok: true, update: upd || null, current: (typeof PFM !== 'undefined' && PFM.VERSION) || '2.4.0' });
+            resolve({ ok: true, update: upd || null, current: (typeof PFM !== 'undefined' && PFM.VERSION) || '2.5.0' });
           } else if (msg.type === 'check-update') {
-            var upd2 = { latest: (typeof PFM !== 'undefined' && PFM.VERSION) || '2.4.0', newer: false, url: 'https://github.com/100ri-ir/ProxyFaMega/releases', checkedAt: Date.now() };
+            var upd2 = { latest: (typeof PFM !== 'undefined' && PFM.VERSION) || '2.5.0', newer: false, url: 'https://github.com/100ri-ir/ProxyFaMega/releases', checkedAt: Date.now() };
             mem['pfm:update'] = upd2;
             setTimeout(function () { resolve({ ok: true, update: upd2, current: upd2.latest }); }, 700);
           } else {

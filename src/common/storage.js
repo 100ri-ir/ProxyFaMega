@@ -33,6 +33,8 @@ var Store = (function () {
     var d = defaultState();
     if (!st || typeof st !== 'object') return d;
     st.settings = Object.assign({}, d.settings, st.settings || {});
+    /* v2.5: the toolbar icon is identical in every mode now — drop the legacy badge flag */
+    delete st.settings.badge;
     /* v2.4: iranExtra must stay an array of strings */
     if (!Array.isArray(st.settings.iranExtra)) st.settings.iranExtra = [];
     st.settings.iranExtra = st.settings.iranExtra.filter(function (x) { return x && typeof x === 'string'; });

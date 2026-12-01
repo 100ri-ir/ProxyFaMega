@@ -1,0 +1,12 @@
+{
+  "addons": {
+    "proxyfamega@100ri.ir": {
+      "updates": [
+        {
+          "version": "2.5.0",
+          "update_link": "https://github.com/100ri-ir/ProxyFaMega/releases/download/v2.5.0/ProxyFaMega-v2.5.0-firefox.xpi"
+        }
+      ]
+    }
+  }
+}

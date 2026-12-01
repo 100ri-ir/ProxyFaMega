@@ -3,14 +3,17 @@
 
 var PFM = {
   NAME: 'ProxyFaMega',
-  VERSION: '2.4.0',
+  VERSION: '2.5.0',
   KEY_STATE: 'pfm:state',
   KEY_SNAPSHOTS: 'pfm:snapshots',
   KEY_UPDATE: 'pfm:update',
   KEY_DOWN: 'pfm:down',
+  KEY_GEO: 'pfm:geo',
+  KEY_TZ: 'pfm:tzmask',
   SITE: 'https://github.com/100ri-ir/ProxyFaMega',
   AUTHOR: '100ri.ir',
   AUTHOR_URL: 'https://100ri.ir',
+  DONATE_URL: 'https://daramet.com/www.100ri.ir',
   MAX_SNAPSHOTS: 10,
 };
 
@@ -18,7 +21,11 @@ var PFM = {
 var UPDATE_API = 'https://api.github.com/repos/100ri-ir/ProxyFaMega/releases/latest';
 var UPDATE_FEED = 'https://github.com/100ri-ir/ProxyFaMega/releases.atom';
 
-/* Exit-IP check (Cloudflare trace — only on user request) */
+/* Exit-IP / geo check (ipwho.is — only when the user opens the popup or the
+   timezone mask needs a refresh; never in the background without a reason) */
+var GEO_API = 'https://ipwho.is/';
+
+/* Exit-IP fallback (Cloudflare trace — country + colo only) */
 var IP_CHECK_URL = 'https://www.cloudflare.com/cdn-cgi/trace';
 
 /* Supported proxy protocols */

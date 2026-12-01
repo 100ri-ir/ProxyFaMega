@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ProxyFaMega banner</title>
+<style>
+  @font-face { font-family: 'Vazirmatn'; src: url('../src/assets/fonts/Vazirmatn-Regular.woff2') format('woff2'); font-weight: 400; }
+  @font-face { font-family: 'Vazirmatn'; src: url('../src/assets/fonts/Vazirmatn-SemiBold.woff2') format('woff2'); font-weight: 600; }
+  @font-face { font-family: 'Vazirmatn'; src: url('../src/assets/fonts/Vazirmatn-Bold.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'Vazirmatn'; src: url('../src/assets/fonts/Vazirmatn-ExtraBold.woff2') format('woff2'); font-weight: 800; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1280px; height: 640px; overflow: hidden;
+    font-family: 'Vazirmatn', sans-serif; direction: rtl;
+    background:
+      radial-gradient(900px 520px at 85% -10%, rgba(59, 130, 246, 0.32), transparent 60%),
+      radial-gradient(700px 460px at -5% 110%, rgba(29, 78, 216, 0.38), transparent 60%),
+      linear-gradient(135deg, #0B1734 0%, #14265C 55%, #1D3E8F 100%);
+    color: #fff;
+    position: relative;
+  }
+  .wrap {
+    height: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 72px 88px; gap: 48px;
+  }
+  .brand-icon {
+    width: 300px; height: 300px; border-radius: 70px;
+    box-shadow: 0 40px 90px -20px rgba(10, 20, 60, 0.8), 0 0 0 10px rgba(255,255,255,0.045);
+    flex: none;
+  }
+  .brand-icon.wob { padding: 9px; background: rgba(255,255,255,0.06); }
+  .brand-icon img { width: 100%; height: 100%; border-radius: 62px; display: block; }
+  .txt { min-width: 0; }
+  .name { font-size: 88px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.05; }
+  .name .accent { color: #7DB2FF; }
+  .tag { font-size: 27px; font-weight: 600; color: #C9D8F5; margin-top: 14px; line-height: 1.7; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 38px; max-width: 760px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 10px 18px; border-radius: 999px;
+    background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16);
+    font-size: 19.5px; font-weight: 600; color: #EAF1FF;
+  }
+  .chip svg { width: 17px; height: 17px; fill: #7DB2FF; flex: none; }
+  .foot { position: absolute; bottom: 34px; inset-inline-start: 88px; display: flex; align-items: center; gap: 18px; font-size: 18px; font-weight: 600; color: #93A8D4; }
+  .foot b { color: #EAF1FF; font-weight: 700; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: #4B6398; }
+  .site { position: absolute; bottom: 34px; inset-inline-end: 88px; font-size: 18px; font-weight: 700; color: #93A8D4; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="txt">
+      <div class="name">Proxy<span class="accent">FaMega</span></div>
+      <div class="tag">مدیریت حرفه‌ای پروفایل‌های پروکسی مرورگر — فارسی‌محور، امن و متن‌باز</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="brand-icon wob"><img src="../src/assets/icons/icon512.png" alt="ProxyFaMega"></div>
+  </div>
+  <div class="foot"><b>ProxyFaMega v2.5.0</b><span class="dot"></span><span>Chrome</span><span class="dot"></span><span>Edge</span><span class="dot"></span><span>Firefox</span></div>
+  <div class="site">100ri.ir</div>
+
+  <script src="../src/common/fa-icons.js"></script>
+  <script>
+    var CHIPS = [
+      ['shield-halved', 'مرکز امنیت و تشخیص نشت'],
+      ['clock', 'نقاب منطقه زمانی'],
+      ['flag', 'ایران مستقیم'],
+      ['route', 'استثنای هر سایت'],
+      ['cloud-arrow-down', 'آپدیت خودکار'],
+      ['location-dot', 'نمایش موقعیت خروجی'],
+    ];
+    var box = document.getElementById('chips');
+    CHIPS.forEach(function (c) {
+      var el = document.createElement('span');
+      el.className = 'chip';
+      el.innerHTML = faIcon(c[0], 17) + '<span></span>';
+      el.querySelector('span').textContent = c[1];
+      box.appendChild(el);
+    });
+  </script>
+</body>
+</html>

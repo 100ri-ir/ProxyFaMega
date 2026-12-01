@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "ProxyFaMega",
   "short_name": "ProxyFaMega",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "default_locale": "fa",
   "description": "__MSG_extDescription__",
   "author": "100ri.ir",
@@ -13,8 +13,9 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "proxyfamega@proxyfamega.dev",
-      "strict_min_version": "115.0"
+      "id": "proxyfamega@100ri.ir",
+      "strict_min_version": "115.0",
+      "update_url": "https://raw.githubusercontent.com/100ri-ir/ProxyFaMega/main/updates.json"
     }
   },
   "icons": {
@@ -64,9 +65,18 @@
     "https://www.gstatic.com/*",
     "https://cp.cloudflare.com/*",
     "https://www.cloudflare.com/*",
+    "https://ipwho.is/*",
     "https://api.github.com/*",
     "https://github.com/*",
     "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content/tzmask.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
   ],
   "commands": {
     "cycle-next-profile": {

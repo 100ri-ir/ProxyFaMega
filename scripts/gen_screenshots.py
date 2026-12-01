@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Regenerate all README screenshots from the demo pages (v2.4 look)."""
+"""Regenerate all README screenshots from the demo pages (v2.5 look):
+popup is now 380px; the banner is a dedicated branded page (scripts/banner.html)."""
 import asyncio
 import os
 import pathlib
@@ -69,24 +70,26 @@ async def main():
         await shoot(page, opt_url("backup", "en", "light"), SHOTS / "15-backup-en-light.png", 1180, 980)
         await shoot(page, opt_url("profiles", "en", "light"), SHOTS / "16-profile-editor-en.png", 1180, 900, actions=open_editor)
 
-        # --- popup ---
-        await shoot(page, pop_url("fa", "light"), SHOTS / "09-popup-fa-light.png", 360, 640, clip_h=560)
-        await shoot(page, pop_url("fa", "dark"), SHOTS / "10-popup-fa-dark.png", 360, 640, clip_h=560)
+        # --- popup (380px, v2.5 redesign) ---
+        await shoot(page, pop_url("fa", "light"), SHOTS / "09-popup-fa-light.png", 380, 640, clip_h=600)
+        await shoot(page, pop_url("fa", "dark"), SHOTS / "10-popup-fa-dark.png", 380, 640, clip_h=600)
 
         async def switch_profile(page):
             await page.click(".pitem:nth-child(2)")
             await page.wait_for_timeout(500)
 
-        await shoot(page, pop_url("fa", "light"), SHOTS / "11-popup-switched.png", 360, 640, clip_h=560, actions=switch_profile)
-        await shoot(page, pop_url("en", "light"), SHOTS / "17-popup-en-light.png", 360, 640, clip_h=560)
-        await shoot(page, pop_url("en", "light"), SHOTS / "18-popup-switched-en.png", 360, 640, clip_h=560, actions=switch_profile)
-        await shoot(page, pop_url("en", "dark"), SHOTS / "19-popup-en-dark.png", 360, 640, clip_h=560)
+        await shoot(page, pop_url("fa", "light"), SHOTS / "11-popup-switched.png", 380, 640, clip_h=600, actions=switch_profile)
+        await shoot(page, pop_url("en", "light"), SHOTS / "17-popup-en-light.png", 380, 640, clip_h=600)
+        await shoot(page, pop_url("en", "light"), SHOTS / "18-popup-switched-en.png", 380, 640, clip_h=600, actions=switch_profile)
+        await shoot(page, pop_url("en", "dark"), SHOTS / "19-popup-en-dark.png", 380, 640, clip_h=600)
 
-        # --- banner: dashboard dark wide crop + icon ---
-        await page.goto(opt_url("dashboard", "fa", "dark"))
+        # --- banner: dedicated branded hero page ---
+        await page.goto((ROOT / "scripts" / "banner.html").as_uri())
         await page.wait_for_timeout(700)
+        await page.set_viewport_size({"width": 1280, "height": 640})
+        await page.wait_for_timeout(250)
         await page.screenshot(path=str(SHOTS / "banner.png"),
-                              clip={"x": 0, "y": 0, "width": 1180, "height": 460})
+                              clip={"x": 0, "y": 0, "width": 1280, "height": 640})
         print("wrote banner.png")
 
         if errors:

@@ -10,19 +10,37 @@
   <div class="pop">
     <header class="pop-head">
       <img src="../assets/icons/icon48.png" alt="" class="pop-logo">
-      <div class="pop-title">Proxy<span class="accent">FaMega</span></div>
+      <div class="pop-title">Proxy<span class="accent">FaMega</span><span class="pop-ver" id="popVer"></span></div>
+      <a class="btn-icon pop-donate" id="btnDonate" target="_blank" rel="noopener noreferrer" title=""></a>
       <button class="btn-icon" id="btnOptions" title=""></button>
     </header>
 
     <section class="upd-banner" id="updBanner" hidden></section>
 
-    <section class="hero card" id="heroCard"></section>
+    <section class="hero" id="heroCard">
+      <div class="hero-top" id="heroTop"></div>
+      <div class="hero-meta" id="heroMeta"></div>
+      <div class="hero-down" id="heroDown" hidden></div>
+    </section>
 
-    <section class="site-card" id="siteCard" hidden></section>
+    <section class="sc-card" id="secCenter">
+      <div class="sc-head" id="scHead" title="">
+        <span class="sc-ring" id="scRing"></span>
+        <div class="sc-info">
+          <div class="sc-title" id="scTitle"></div>
+          <div class="sc-grade" id="scGrade"></div>
+        </div>
+        <span class="sc-arrow" id="scArrow"></span>
+      </div>
+      <div class="sc-chips" id="scChips"></div>
+      <div class="sc-checks" id="scChecks"></div>
+    </section>
 
     <div class="seg" id="modeSeg"></div>
 
     <section class="iran-row" id="iranRow"></section>
+
+    <section class="site-card" id="siteCard" hidden></section>
 
     <div class="search-wrap" id="searchWrap" hidden>
       <input id="searchInput" class="input" type="text">
@@ -32,9 +50,8 @@
 
     <footer class="pop-foot">
       <button class="btn btn-sm" id="btnTest"></button>
-      <span id="testResult" class="mono"></span>
+      <span id="testResult" class="lat-text"></span>
       <span class="spacer"></span>
-      <button class="chip ip-chip" id="ipChip" title=""></button>
       <a class="credit" id="creditLink" href="https://100ri.ir" target="_blank" rel="noopener noreferrer"></a>
     </footer>
   </div>

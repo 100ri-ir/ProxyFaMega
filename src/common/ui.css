@@ -1,7 +1,7 @@
 /* ============================================================
-   ProxyFaMega — shared design system (Vazirmatn, flat & professional)
+   ProxyFaMega — shared design system (Vazirmatn everywhere, flat & professional)
    Loaded by popup + options. Theme vars are set by theme.js.
-   v3: compact, no gradients, no blobs — calm work-first look.
+   v2.5: Vazirmatn is the ONLY font in the entire UI (user request).
    ============================================================ */
 
 @font-face {
@@ -15,6 +15,13 @@
   font-family: 'Vazirmatn';
   src: url('../assets/fonts/Vazirmatn-Medium.woff2') format('woff2');
   font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+  font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
@@ -61,8 +68,11 @@
 
 html { height: 100%; }
 
+/* author display rules must never defeat the hidden attribute */
+[hidden] { display: none !important; }
+
 body {
-  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+  font-family: 'Vazirmatn', sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100%;
@@ -84,7 +94,7 @@ body {
 .muted { color: var(--muted); }
 .small { font-size: 0.72rem; }
 .h-label { font-size: 0.8rem; font-weight: 700; }
-.mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.84em; direction: ltr; unicode-bidi: embed; }
+.mono { font-family: 'Vazirmatn', sans-serif; font-size: 0.84em; direction: ltr; unicode-bidi: embed; letter-spacing: 0.01em; }
 .row { display: flex; align-items: center; gap: 8px; }
 .col { display: flex; flex-direction: column; gap: 8px; }
 .spacer { flex: 1; }
@@ -258,6 +268,16 @@ html[dir="ltr"] .select { background-position: right 8px center; }
 .label { font-size: 0.75rem; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
 .hint { font-size: 0.71rem; color: var(--muted); margin-top: 4px; line-height: 1.6; }
 .hint b { color: var(--a1); font-weight: 700; }
+kbd {
+  font-family: 'Vazirmatn', sans-serif;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0 6px;
+  font-size: 0.74em;
+  font-weight: 700;
+}
 
 /* ---------- cards ---------- */
 .card {

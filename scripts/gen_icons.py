@@ -1,14 +1,28 @@
 #!/usr/bin/env python3
-"""Generate ProxyFaMega app icons (v2.4): navy-blue squircle + white shield
-with a bold route arrow cut through it — proxy = safe routing."""
+"""Generate ProxyFaMega app icons (v2.5): navy-blue gradient squircle + the
+Font Awesome 'arrows-split-up-and-left' glyph in white — the universal
+split-tunneling symbol (traffic splitting: direct + proxied).
+
+Glyph: Font Awesome Free 6.7.2 'arrows-split-up-and-left' (CC BY 4.0),
+path parsed from scripts/fa-arrows-split.svg and drawn with PIL.
+"""
 from PIL import Image, ImageDraw, ImageFilter
 import os
+import re
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "assets", "icons")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "src", "assets", "icons")
 os.makedirs(OUT, exist_ok=True)
 
 HI = 4096          # supersampled master
 S = 1024           # final master size
+
+# Font Awesome Free 6 'arrows-split-up-and-left' path (viewBox 0 0 512 512)
+FA_D = ("M246.6 150.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l96-96c12.5-12.5 32.8-12.5 45.3 0"
+        "l96 96c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L352 109.3 352 384c0 35.3 28.7 64 64 64l64 0"
+        "c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c-70.7 0-128-57.3-128-128c0-35.3-28.7-64-64-64l-114.7 0 "
+        "41.4 41.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0l-96-96c-12.5-12.5-12.5-32.8 0-45.3l96-96"
+        "c12.5-12.5 32.8-12.5 45.3 0s12.5 32.8 0 45.3L109.3 256 224 256c23.3 0 45.2 6.2 64 17.1l0-163.9-41.4 41.4z")
 
 
 def lerp(a, b, t):
@@ -26,7 +40,6 @@ def gradient_bg(w, h):
         c = lerp(top, mid, t * 2) if t < 0.5 else lerp(mid, bot, (t - 0.5) * 2)
         for x in range(w):
             px[x, y] = c
-    # diagonal light sweep from top-left
     sweep = Image.new("L", (w, h), 0)
     sd = ImageDraw.Draw(sweep)
     sd.polygon([(-w * 0.2, -h * 0.2), (w * 0.7, -h * 0.2), (-w * 0.2, h * 0.85)], fill=42)
@@ -36,10 +49,111 @@ def gradient_bg(w, h):
     return img.convert("RGBA")
 
 
-def bez(p0, p1, p2, p3, n):
-    """Sample a cubic bezier."""
+# ------------------------- tiny SVG path parser -------------------------
+TOKEN = re.compile(r"([MmLlHhVvCcSsQqTtAaZz])|(-?\d*\.?\d+(?:e[-+]?\d+)?)", re.IGNORECASE)
+
+
+def parse_path(d):
+    """Return a list of subpaths, each a list of (x, y) points (flattened)."""
+    tokens = [t for t in TOKEN.findall(d) for t in t if t]
+    cmds = []
+    for t in tokens:
+        if re.match(r"[A-Za-z]", t):
+            cmds.append((t, []))
+        else:
+            if not cmds:
+                raise ValueError("path must start with a command")
+            cmds[-1][1].append(float(t))
+
+    subs = []
+    cur = []
+    x = y = 0.0
+    sx = sy = 0.0
+    prev_c2 = None  # previous cubic second control (for S/s reflection)
+
+    def num_iter(vals):
+        i = 0
+        while i < len(vals):
+            yield vals[i:i + 2]
+            i += 2
+
+    for cmd, vals in cmds:
+        c = cmd.upper()
+        rel = cmd.islower()
+        it = iter(vals)
+        if c == "M":
+            first = True
+            for nx, ny in num_iter(vals):
+                if first:
+                    x, y = (x + nx, y + ny) if rel else (nx, ny)
+                    if cur:
+                        subs.append(cur)
+                    cur = [(x, y)]
+                    sx, sy = x, y
+                    first = False
+                    prev_c2 = None
+                else:
+                    x, y = (x + nx, y + ny) if rel else (nx, ny)
+                    cur.append((x, y))
+        elif c == "L":
+            for nx, ny in num_iter(vals):
+                x, y = (x + nx, y + ny) if rel else (nx, ny)
+                cur.append((x, y))
+            prev_c2 = None
+        elif c == "H":
+            for v in vals:
+                x = x + v if rel else v
+                cur.append((x, y))
+            prev_c2 = None
+        elif c == "V":
+            for v in vals:
+                y = y + v if rel else v
+                cur.append((x, y))
+            prev_c2 = None
+        elif c == "C":
+            for c1x, c1y, c2x, c2y, ex, ey in (vals[i:i + 6] for i in range(0, len(vals), 6)):
+                if rel:
+                    c1x, c1y, c2x, c2y, ex, ey = c1x + x, c1y + y, c2x + x, c2y + y, ex + x, ey + y
+                cur.extend(cubic((x, y), (c1x, c1y), (c2x, c2y), (ex, ey), 24))
+                x, y = ex, ey
+                prev_c2 = (c2x, c2y)
+        elif c == "S":
+            for c2x, c2y, ex, ey in (vals[i:i + 4] for i in range(0, len(vals), 4)):
+                if rel:
+                    c2x, c2y, ex, ey = c2x + x, c2y + y, ex + x, ey + y
+                c1 = (2 * x - prev_c2[0], 2 * y - prev_c2[1]) if prev_c2 else (x, y)
+                cur.extend(cubic((x, y), c1, (c2x, c2y), (ex, ey), 24))
+                x, y = ex, ey
+                prev_c2 = (c2x, c2y)
+        elif c == "Q":
+            for cx, cy, ex, ey in (vals[i:i + 4] for i in range(0, len(vals), 4)):
+                if rel:
+                    cx, cy, ex, ey = cx + x, cy + y, ex + x, ey + y
+                cur.extend(quadratic((x, y), (cx, cy), (ex, ey), 24))
+                x, y = ex, ey
+                prev_c2 = None
+        elif c == "T":
+            for ex, ey in num_iter(vals):
+                if rel:
+                    ex, ey = ex + x, ey + y
+                # control reflection for T is quad; approximate with line-spline
+                cur.append((ex, ey))
+                x, y = ex, ey
+                prev_c2 = None
+        elif c == "Z":
+            if cur:
+                subs.append(cur)
+            cur = [(sx, sy)] if subs and subs[-1] else []
+            x, y = sx, sy
+            prev_c2 = None
+    if cur:
+        subs.append(cur)
+    return subs
+
+
+def cubic(p0, p1, p2, p3, n):
     pts = []
-    for i in range(n + 1):
+    for i in range(1, n + 1):
         t = i / n
         mt = 1 - t
         x = mt**3 * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t**3 * p3[0]
@@ -48,92 +162,80 @@ def bez(p0, p1, p2, p3, n):
     return pts
 
 
-def shield_points(scale=1.0):
-    """Heater-shield outline (smooth, rounded top corners), centered.
-    All base coords live in a 1024-space; k scales them onto the canvas."""
-    k = scale
-    def P(x, y):
-        return (x * k, y * k)
+def quadratic(p0, p1, p2, n):
     pts = []
-    r = 34  # top corner radius
-    # top edge (slightly rounded corners)
-    pts.append(P(240 + r, 202))
-    pts.append(P(784 - r, 202))
-    pts += bez(P(784 - r, 202), P(784, 202), P(784, 202 + r), P(784, 202 + r), 6)
-    # right side down
-    pts.append(P(784, 470))
-    # right lower curve to the bottom tip
-    pts += bez(P(784, 470), P(784, 694), P(598, 798), P(512, 842), 22)
-    # mirrored left lower curve
-    pts += bez(P(512, 842), P(426, 798), P(240, 694), P(240, 470), 22)
-    # left side up + rounded corner
-    pts += bez(P(240, 202 + r), P(240, 202 + r), P(240, 202), P(240 + r, 202), 6)
+    for i in range(1, n + 1):
+        t = i / n
+        mt = 1 - t
+        x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0]
+        y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]
+        pts.append((x, y))
     return pts
 
 
-def arrow_points(scale=1.0):
-    """Bold forward-route arrow, fully inside the shield."""
-    k = scale
-    def P(x, y):
-        return (x * k, y * k)
-    bar_top, bar_bot = 348, 512
-    pts = [
-        P(258, bar_top), P(596, bar_top),          # bar top
-        P(596, 272), P(736, 430), P(596, 588),     # arrow head
-        P(596, bar_bot), P(258, bar_bot),          # bar bottom
-    ]
-    return pts
+def fa_glyph_subpaths():
+    """FA glyph subpaths centered in a 512-box, scaled onto the HI canvas."""
+    subs = parse_path(FA_D)
+    # bbox of the glyph in its 512 space
+    xs = [p[0] for s in subs for p in s]
+    ys = [p[1] for s in subs for p in s]
+    minx, maxx, miny, maxy = min(xs), max(xs), min(ys), max(ys)
+    gw, gh = maxx - minx, maxy - miny
+
+    # glyph target size on the canvas: 62% of the squircle
+    target = HI * 0.62
+    k = min(target / gw, target / gh)
+    cx, cy = HI / 2, HI / 2
+    gx, gy = minx + gw / 2, miny + gh / 2
+
+    out = []
+    for s in subs:
+        out.append([((px - gx) * k + cx, (py - gy) * k + cy) for px, py in s])
+    return out
 
 
 def make_master():
     bg = gradient_bg(HI, HI).convert("RGBA")
 
-    sh = shield_points(HI / 1024.0)
-    ar = arrow_points(HI / 1024.0)
+    glyph = fa_glyph_subpaths()
 
-    # soft drop shadow under the shield (offset down-right)
-    shimg = Image.new("L", (HI, HI), 0)
-    ImageDraw.Draw(shimg).polygon(sh, fill=255)
-    shimg = shimg.filter(ImageFilter.GaussianBlur(HI * 0.012))
-    alpha = shimg.point(lambda v: int(v * 0.30))
+    # soft drop shadow under the glyph (offset down)
+    gimg = Image.new("L", (HI, HI), 0)
+    gd = ImageDraw.Draw(gimg)
+    for s in glyph:
+        if len(s) >= 3:
+            gd.polygon(s, fill=255)
+    shadow_alpha = gimg.filter(ImageFilter.GaussianBlur(HI * 0.008)).point(lambda v: int(v * 0.30))
     dark = Image.new("RGBA", (HI, HI), (6, 10, 28, 255))
-    shadow = Image.composite(dark, Image.new("RGBA", (HI, HI), (0, 0, 0, 0)), alpha)
+    shadow = Image.composite(dark, Image.new("RGBA", (HI, HI), (0, 0, 0, 0)), shadow_alpha)
     shifted = Image.new("RGBA", (HI, HI), (0, 0, 0, 0))
-    shifted.paste(shadow, (int(HI * 0.006), int(HI * 0.016)))
+    shifted.paste(shadow, (0, int(HI * 0.012)))
     bg = Image.alpha_composite(bg, shifted)
 
-    # white shield
-    base = Image.new("RGBA", (HI, HI), (0, 0, 0, 0))
-    d = ImageDraw.Draw(base)
-    d.polygon(sh, fill=(255, 255, 255, 255))
-
-    # subtle vertical shading on the shield (top slightly brighter)
-    grad = Image.new("L", (HI, HI), 0)
-    gd = ImageDraw.Draw(grad)
-    for y in range(int(HI * 0.2), int(HI * 0.85), 8):
-        t = (y - HI * 0.2) / (HI * 0.65)
-        gd.line([(0, y), (HI, y)], fill=int(14 * t))
-    shade = Image.new("RGBA", (HI, HI), (14, 30, 74, 255))
-    mask = Image.new("L", (HI, HI), 0)
-    ImageDraw.Draw(mask).polygon(sh, fill=255)
-    shgrad = Image.composite(shade, Image.new("RGBA", (HI, HI), (0, 0, 0, 0)), grad)
-    base = Image.alpha_composite(base, shgrad)
-
-    # arrow cutout: paste the background gradient through the arrow mask
-    amask = Image.new("L", (HI, HI), 0)
-    ImageDraw.Draw(amask).polygon(ar, fill=255)
-    amask = amask.filter(ImageFilter.GaussianBlur(2))  # hair-soft edge
-    cut = Image.composite(bg, Image.new("RGBA", (HI, HI), (0, 0, 0, 0)), amask)
-    base = Image.alpha_composite(base, cut)
-
-    out = Image.alpha_composite(bg, base)
+    # crisp white glyph on top
+    d = ImageDraw.Draw(bg)
+    for s in glyph:
+        if len(s) >= 3:
+            d.polygon(s, fill=(255, 255, 255, 255))
 
     # squircle mask (iOS ~22.5% radius)
     mask = Image.new("L", (HI, HI), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, HI - 1, HI - 1], radius=int(HI * 0.225), fill=255)
     final = Image.new("RGBA", (HI, HI), (0, 0, 0, 0))
-    final.paste(out, (0, 0), mask)
+    final.paste(bg, (0, 0), mask)
     return final.resize((S, S), Image.LANCZOS)
+
+
+def coverage(img, size):
+    """fraction of non-transparent pixels (sanity check that the glyph drew)"""
+    small = img.resize((size, size))
+    px = small.load()
+    n = 0
+    for y in range(size):
+        for x in range(size):
+            if px[x, y][3] > 40:
+                n += 1
+    return n / (size * size)
 
 
 def main():
@@ -142,9 +244,9 @@ def main():
         img = master.resize((size, size), Image.LANCZOS)
         path = os.path.join(OUT, f"icon{size}.png")
         img.save(path, "PNG")
-        print(f"wrote {path} ({size}x{size})")
+        print(f"wrote {path} ({size}x{size}, coverage {coverage(master, size) * 100:.1f}%)")
     # small-size preview sheet for visual check
-    sheet = Image.new("RGBA", (size_sheet := 200, 90), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (200, 90), (0, 0, 0, 0))
     x = 4
     for size in (16, 32, 48, 64):
         cell = Image.new("RGBA", (64, 64), (240, 240, 245, 255))

@@ -1,6 +1,7 @@
 /* ProxyFaMega — background event page (Firefox MV2)
-   v2.4: latency-fix, anti-leak (WebRTC shield, kill switch, persistent
-   background), Iran-direct routing, GitHub update checker, exit-IP check. */
+   v2.5: static toolbar icon (no text badge), exit-IP geo intelligence, timezone
+   mask for anti-detection, forced update check on every browser start,
+   kill-switch watchdog, WebRTC shield, Iran-direct routing. */
 'use strict';
 
 var api = (typeof browser !== 'undefined' && browser.storage) ? browser : chrome;
@@ -10,6 +11,7 @@ var badgeApi = api.browserAction || api.action;
 var state = null;
 var listenerOn = false;
 var downFlag = false;
+var badgeCleared = false;   /* v2.5: wipe any text badge left over from v2.4 once */
 
 function log() {
   var args = Array.prototype.slice.call(arguments);
@@ -36,7 +38,6 @@ function setDown(flag) {
   if (downFlag === flag) return;
   downFlag = flag;
   api.storage.local.set({ [PFM.KEY_DOWN]: { down: flag, at: Date.now() } }).catch(function () { /* ignore */ });
-  applyBadge();
 }
 
 /* ---------------- proxy (browser.proxy.onRequest) ---------------- */
@@ -88,31 +89,14 @@ function applyPrivacy() {
   } catch (e) { /* ignore */ }
 }
 
-/* ---------------- badge ---------------- */
-function badgeTextFor(st) {
-  if (!st.settings.badge || !st.applied) return '';
-  if (st.mode === 'direct') return 'OFF';
-  if (st.mode === 'system') return 'SYS';
-  if (downFlag && st.mode === 'profile' && st.settings.killSwitch) return 'DOWN';
-  if (st.mode === 'auto') return 'AUTO';
-  var p = findProfile(st, st.currentProfileId);
-  if (!p) return '';
-  var latin = String(p.name).replace(/[^A-Za-z0-9]/g, '');
-  return latin ? latin.slice(0, 3).toUpperCase() : String(p.name).trim().slice(0, 2);
-}
-
-function badgeColorFor(st) {
-  if (downFlag && st.mode === 'profile' && st.settings.killSwitch) return '#DC2626';
-  if (st.mode === 'auto') return themeById(st.settings.themeId).colors[0];
-  var p = findProfile(st, st.currentProfileId);
-  return p ? gradById(p.color).colors[0] : '#8A8F9E';
-}
-
-function applyBadge() {
-  if (!state) return;
+/* ---------------- toolbar icon ----------------
+   v2.5: the icon is IDENTICAL in every mode and carries no text — the user
+   asked for exactly that. We only clear a badge that v2.4 may have left. */
+function clearBadgeOnce() {
+  if (badgeCleared) return;
+  badgeCleared = true;
   try {
-    badgeApi.setBadgeText({ text: badgeTextFor(state) });
-    if (state.settings.badge && state.applied) badgeApi.setBadgeBackgroundColor({ color: badgeColorFor(state) });
+    badgeApi.setBadgeText({ text: '' });
   } catch (e) { /* ignore */ }
 }
 
@@ -144,10 +128,11 @@ function rebuildMenus() {
 function applyAll() {
   if (!state) return;
   applyProxy();
-  applyBadge();
+  clearBadgeOnce();
   rebuildMenus();
   applyPrivacy();
   ensureAlarms();
+  refreshTzMask();
 }
 
 /* ---------------- switching ---------------- */
@@ -181,7 +166,7 @@ function broadcast() {
 }
 
 /* small state mutations sent by the popup (quick per-site exceptions, toggles) */
-var SETTING_WHITELIST = ['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'badge'];
+var SETTING_WHITELIST = ['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'tzMask'];
 
 function applyStateMutator(st, m) {
   if (!st || !m || typeof m !== 'object') return { error: 'bad-mutator' };
@@ -248,23 +233,91 @@ function testLatency() {
   });
 }
 
-/* Exit-IP check (Cloudflare trace) */
-function ipCheck() {
-  return fetchWithTimeout(IP_CHECK_URL, 7000).then(function (r) {
-    if (!r || r.status !== 200) return { ok: false };
-    return r.text().then(function (txt) {
-      var mIp = txt.match(/^ip=(.+)$/m);
-      var mLoc = txt.match(/^loc=(.+)$/m);
-      var mColo = txt.match(/^colo=(.+)$/m);
-      if (!mIp) return { ok: false };
-      return {
-        ok: true,
-        ip: mIp[1].trim(),
-        loc: mLoc ? mLoc[1].trim() : '',
-        colo: mColo ? mColo[1].trim() : '',
-      };
-    });
-  }).catch(function () { return { ok: false }; });
+/* ---------------- exit-IP / geo intelligence ----------------
+   ipwho.is gives IP + country + city + ISP + timezone; Cloudflare trace is
+   the fallback (IP + country only). Result is cached 5 minutes. */
+function getStorageGeo() {
+  return api.storage.local.get([PFM.KEY_GEO]).then(function (res) { return res && res[PFM.KEY_GEO]; })
+    .catch(function () { return null; });
+}
+
+function setStorageGeo(geo) {
+  return api.storage.local.set({ [PFM.KEY_GEO]: geo }).catch(function () { /* ignore */ });
+}
+
+function geoFromWhoIs(j) {
+  return {
+    ok: true,
+    ip: j.ip,
+    cc: j.country_code || '',
+    country: j.country || '',
+    city: j.city || '',
+    isp: (j.connection && (j.connection.isp || j.connection.org)) || '',
+    tz: (j.timezone && j.timezone.id) || '',
+    at: Date.now(),
+  };
+}
+
+function geoFromTrace(txt) {
+  var mIp = txt.match(/^ip=(.+)$/m);
+  if (!mIp) return null;
+  var mLoc = txt.match(/^loc=(.+)$/m);
+  return {
+    ok: true, ip: mIp[1].trim(), cc: mLoc ? mLoc[1].trim() : '',
+    country: '', city: '', isp: '', tz: '', at: Date.now(),
+  };
+}
+
+function geoCheck(force) {
+  return getStorageGeo().then(function (prev) {
+    var fresh = prev && prev.ok && prev.at && (Date.now() - prev.at < 5 * 60 * 1000);
+    if (!force && fresh) return prev;
+    return fetchWithTimeout(GEO_API, 8000)
+      .then(function (r) {
+        if (!r || r.status !== 200) return { ok: false };
+        return r.json().then(function (j) {
+          if (!j || j.success === false || !j.ip) return { ok: false };
+          var geo = geoFromWhoIs(j);
+          return setStorageGeo(geo).then(function () { updateTzMask(geo); return geo; });
+        });
+      })
+      .catch(function () { return { ok: false }; })
+      .then(function (res) {
+        if (res && res.ok) return res;
+        /* fallback: Cloudflare trace */
+        return fetchWithTimeout(IP_CHECK_URL, 7000)
+          .then(function (r) { return (r && r.status === 200) ? r.text() : ''; })
+          .then(function (txt) {
+            var geo = txt ? geoFromTrace(txt) : null;
+            if (!geo) return { ok: false };
+            return setStorageGeo(geo).then(function () { updateTzMask(geo); return geo; });
+          })
+          .catch(function () { return { ok: false }; });
+      });
+  });
+}
+
+/* ---------------- timezone mask (anti-detection) ---------------- */
+function browserTz() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+}
+
+function setTzMask(payload) {
+  if (payload) api.storage.local.set({ [PFM.KEY_TZ]: payload }).catch(function () { /* ignore */ });
+  else api.storage.local.remove(PFM.KEY_TZ).catch(function () { /* ignore */ });
+}
+
+function updateTzMask(geo) {
+  var want = null;
+  if (state && state.applied && (state.mode === 'profile' || state.mode === 'auto') &&
+      state.settings.tzMask && geo && geo.ok && geo.tz && geo.tz !== browserTz()) {
+    want = { tz: geo.tz };
+  }
+  setTzMask(want);
+}
+
+function refreshTzMask() {
+  getStorageGeo().then(function (geo) { updateTzMask(geo); });
 }
 
 /* ---------------- kill switch watchdog ---------------- */
@@ -371,8 +424,10 @@ function checkForUpdate(manual) {
 function ensureAlarms() {
   try {
     if (!api.alarms || !api.alarms.create) return;
-    api.alarms.create('pfm-update', { delayInMinutes: 30, periodInMinutes: 720 });
+    api.alarms.create('pfm-update', { delayInMinutes: 30, periodInMinutes: 360 });
     api.alarms.create('pfm-watch', { delayInMinutes: 2, periodInMinutes: 2 });
+    /* keep the timezone mask fresh while proxying (only fetches when needed) */
+    api.alarms.create('pfm-geo', { delayInMinutes: 10, periodInMinutes: 30 });
   } catch (e) { /* ignore */ }
 }
 
@@ -383,6 +438,11 @@ function onAlarm(name) {
       if (state && state.settings.autoUpdate) checkForUpdate(false);
     } else if (name === 'pfm-watch') {
       watchdogCheck();
+    } else if (name === 'pfm-geo') {
+      /* silent refresh only while a proxied mode + tz mask are active */
+      if (state && state.applied && (state.mode === 'profile' || state.mode === 'auto') && state.settings.tzMask) {
+        geoCheck(false);
+      }
     }
   });
 }
@@ -422,7 +482,8 @@ api.runtime.onStartup.addListener(function () {
   purgeLegacyVpnData();
   reloadState().then(function (st) {
     applyAll();
-    if (st.settings.autoUpdate) checkForUpdate(false);
+    /* v2.5: check on EVERY browser start — force it, bypassing the cache */
+    if (st.settings.autoUpdate) checkForUpdate(true);
   });
 });
 
@@ -457,7 +518,9 @@ api.runtime.onMessage.addListener(function (msg, sender) {
       case 'test-latency':
         return testLatency();
       case 'ip-check':
-        return ipCheck();
+        return ensure.then(function () { return geoCheck(true); });
+      case 'get-geo':
+        return getStorageGeo().then(function (geo) { return { ok: true, geo: geo || null }; });
       case 'get-update':
         return getStorageUpdate().then(function (info) { return { ok: true, update: info, current: PFM.VERSION }; });
       case 'check-update':

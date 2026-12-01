@@ -129,7 +129,6 @@ function defaultSettings() {
     themeId: 'aurora',
     appearance: 'auto',          /* auto = follow the browser (factory default) | light | dark */
     fontSize: 'md',              /* sm | md | lg */
-    badge: true,
     notifications: true,
     saveToast: true,
     remoteDns: true,             /* SOCKS5 proxyDNS (Firefox) */
@@ -139,11 +138,14 @@ function defaultSettings() {
     /* v2.4 — security & anti-leak */
     webRtcShield: true,          /* harden WebRTC while proxying (no IP leak) */
     killSwitch: true,            /* block fallback + warn when the proxy is down */
+    /* v2.5 — timezone mask (anti-fingerprint: pages see the exit country's
+       timezone instead of the real local one, so proxy detection fails) */
+    tzMask: true,
     /* v2.4 — Iran direct */
     iranDirect: true,            /* open Iranian sites without proxy in every proxied mode */
     iranExtra: [],               /* user-added Iranian domains (suffix match) */
     /* v2.4 — auto-update from GitHub */
-    autoUpdate: true,            /* daily check + notify */
+    autoUpdate: true,            /* check on every browser start + every 6 hours */
   };
 }
 

@@ -133,7 +133,7 @@ function makeWorker(opts) {
 async function main() {
   console.log('— background service worker (chromium.js, full load) —');
 
-  /* a fresh install: exactly the two v2.4 alarms (update check + watchdog) */
+  /* a fresh install: exactly the three v2.5 alarms (update check + watchdog + geo/tz refresh) */
   const w = makeWorker({
     routes: {
       'GET https://www.gstatic.com/generate_204': { status: 204, body: '' },
@@ -143,12 +143,14 @@ async function main() {
   await new Promise(r => setTimeout(r, 250));
 
   const alarmNames = [...new Set(w.captured.alarms.map(a => a.name))].sort(); /* real chrome.alarms replaces by name */
-  ok(alarmNames.length === 2 && alarmNames[0] === 'pfm-update' && alarmNames[1] === 'pfm-watch',
-    'exactly two alarms: pfm-update + pfm-watch (VPN renewal alarm stays gone)');
+  ok(alarmNames.length === 3 && alarmNames[0] === 'pfm-geo' && alarmNames[1] === 'pfm-update' && alarmNames[2] === 'pfm-watch',
+    'exactly three alarms: pfm-update + pfm-watch + pfm-geo (VPN renewal alarm stays gone)');
   const updAlarm = w.captured.alarms.find(a => a.name === 'pfm-update');
   const watchAlarm = w.captured.alarms.find(a => a.name === 'pfm-watch');
-  ok(updAlarm && updAlarm.spec.periodInMinutes === 720, 'update check runs every 12 hours');
+  const geoAlarm = w.captured.alarms.find(a => a.name === 'pfm-geo');
+  ok(updAlarm && updAlarm.spec.periodInMinutes === 360, 'update check runs every 6 hours');
   ok(watchAlarm && watchAlarm.spec.periodInMinutes === 2, 'kill-switch watchdog probes every 2 minutes');
+  ok(geoAlarm && geoAlarm.spec.periodInMinutes === 30, 'geo/timezone-mask refresh runs every 30 minutes');
   ok(w.listeners.onAlarm && w.listeners.onAlarm.length === 1, 'one alarm listener is registered');
   ok(w.captured.webRtc && w.captured.webRtc.value === 'disable_non_proxied_udp', 'WebRTC shield applies disable_non_proxied_udp at startup');
 
@@ -286,7 +288,7 @@ async function main() {
     routes: {
       'GET https://api.github.com/repos/100ri-ir/ProxyFaMega/releases/latest': {
         status: 200,
-        body: JSON.stringify({ tag_name: 'v' + '2.4.0', html_url: 'x', assets: [] }),
+        body: JSON.stringify({ tag_name: 'v' + '2.5.0', html_url: 'x', assets: [] }),
       },
     },
   });
@@ -311,7 +313,7 @@ async function main() {
   ok(resAtom && resAtom.ok === true && resAtom.update && resAtom.update.latest === '9.8.0' && resAtom.update.newer === true,
     'API 403 -> falls back to the releases.atom feed and still detects the new version');
 
-  /* ---- v2.4: exit-IP check (Cloudflare trace) ---- */
+  /* ---- v2.5: exit-IP / geo intelligence (ipwho.is with trace fallback) ---- */
   const wIp = makeWorker({
     routes: {
       'GET https://www.cloudflare.com/cdn-cgi/trace': {
@@ -323,8 +325,46 @@ async function main() {
   for (const fn of wIp.listeners.onStartup) fn();
   await new Promise(r => setTimeout(r, 250));
   const resIp = await wIp.message({ type: 'ip-check' });
-  ok(resIp && resIp.ok === true && resIp.ip === '203.0.113.7' && resIp.loc === 'NL' && resIp.colo === 'AMS',
-    'ip-check parses the Cloudflare trace (ip/loc/colo)');
+  ok(resIp && resIp.ok === true && resIp.ip === '203.0.113.7' && resIp.cc === 'NL',
+    'ip-check falls back to the Cloudflare trace and returns ip + country code');
+
+  /* ipwho.is: full geo (country/city/ISP/timezone) + the timezone mask */
+  const wGeo = makeWorker({
+    storage: {
+      'pfm:state': {
+        applied: true, mode: 'profile', currentProfileId: 'hiddify',
+        settings: { lang: 'fa', tzMask: true },
+        profiles: [
+          { id: 'hiddify', name: 'Hiddify', protocol: 'socks5', host: '127.0.0.1', port: 12334, color: 'g2', icon: 'shield-halved', builtIn: true, desc: { fa: '', en: '' }, bypass: [] },
+        ],
+      },
+    },
+    routes: {
+      'GET https://ipwho.is/': {
+        status: 200,
+        body: JSON.stringify({
+          ip: '203.0.113.9', success: true, country: 'Germany', country_code: 'DE',
+          city: 'Frankfurt', connection: { isp: 'Hetzner Online GmbH' },
+          timezone: { id: 'Europe/Berlin' },
+        }),
+      },
+    },
+  });
+  for (const fn of wGeo.listeners.onStartup) fn();
+  await new Promise(r => setTimeout(r, 250));
+  const resGeo = await wGeo.message({ type: 'ip-check' });
+  ok(resGeo && resGeo.ok === true && resGeo.ip === '203.0.113.9' && resGeo.cc === 'DE' &&
+    resGeo.city === 'Frankfurt' && resGeo.isp === 'Hetzner Online GmbH' && resGeo.tz === 'Europe/Berlin',
+    'ip-check returns the full geo (IP, country, city, ISP, timezone) from ipwho.is');
+  ok(wGeo.storage['pfm:geo'] && wGeo.storage['pfm:geo'].cc === 'DE', 'geo result is cached in storage');
+  ok(wGeo.storage['pfm:tzmask'] && wGeo.storage['pfm:tzmask'].tz === 'Europe/Berlin',
+    'while proxied with tzMask on, the exit timezone is published for the content script');
+  /* turning the proxy off must withdraw the mask */
+  await wGeo.message({ type: 'switch', mode: 'direct' });
+  await new Promise(r => setTimeout(r, 250));
+  ok(wGeo.storage['pfm:tzmask'] === undefined, 'switching to direct withdraws the timezone mask');
+  const resCached = await wGeo.message({ type: 'get-geo' });
+  ok(resCached && resCached.ok === true && resCached.geo && resCached.geo.cc === 'DE', 'get-geo returns the cached geo');
 
   /* ---- v2.4: kill-switch watchdog flips the DOWN state ---- */
   const wDown = makeWorker({

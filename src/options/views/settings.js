@@ -146,9 +146,6 @@ VIEWS.settings = {
       behCard.appendChild(setRow({ title: T(titleK), desc: T(descK), example: T(exK), ctrl: tog }));
     }
 
-    toggleRow('badge', 'set.badge', 'set.badgeDesc', 'set.badgeExample', function () {
-      UI.sendMsg({ type: 'apply' }).then(function () {});
-    });
     toggleRow('notifications', 'set.notif', 'set.notifDesc', 'set.notifExample');
     toggleRow('saveToast', 'set.saveToast', 'set.saveToastDesc', 'set.saveToastExample');
     toggleRow('bypassLocal', 'set.bypassLocal', 'set.bypassLocalDesc', 'set.bypassLocalExample', function () { App.rerender(); });
@@ -209,6 +206,7 @@ VIEWS.settings = {
 
     secToggleRow('webRtcShield', 'set.webRtc', 'set.webRtcDesc', 'set.webRtcExample');
     secToggleRow('killSwitch', 'set.killSwitch', 'set.killSwitchDesc', 'set.killSwitchExample');
+    secToggleRow('tzMask', 'set.tzMask', 'set.tzMaskDesc', 'set.tzMaskExample');
     root.appendChild(secCard);
 
     /* ================================================================

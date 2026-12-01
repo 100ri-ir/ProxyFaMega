@@ -1,6 +1,7 @@
 /* ProxyFaMega — background service worker (Chromium MV3: Chrome / Edge / Brave ...)
-   v2.4: latency-fix, anti-leak (WebRTC shield, kill switch, anti-tamper),
-   Iran-direct routing, GitHub update checker, exit-IP check. */
+   v2.5: static toolbar icon (no text badge), exit-IP geo intelligence, timezone
+   mask for anti-detection, forced update check on every browser start,
+   kill-switch watchdog, WebRTC shield, Iran-direct routing. */
 'use strict';
 
 importScripts(
@@ -18,6 +19,7 @@ var MENU_CONTEXT = 'action'; /* MV3 toolbar */
 var badgeApi = chrome.action || chrome.browserAction;
 var downFlag = false;        /* kill switch: the active proxy is unreachable */
 var lastProxyApplyAt = 0;    /* anti-tamper: ignore echoes of our own proxy set */
+var badgeCleared = false;    /* v2.5: wipe any text badge left over from v2.4 once */
 
 function log() {
   var args = Array.prototype.slice.call(arguments);
@@ -52,16 +54,16 @@ function setDown(flag) {
   try {
     chrome.storage.local.set({ [PFM.KEY_DOWN]: { down: flag, at: Date.now() } }, function () { chrome.runtime.lastError; });
   } catch (e) { /* ignore */ }
-  applyBadge();
 }
 
 function applyAll() {
   if (!state) return;
   applyProxy();
-  applyBadge();
+  clearBadgeOnce();
   rebuildMenus();
   applyPrivacy();
   ensureAlarms();
+  refreshTzMask();
 }
 
 /* ---------------- proxy ---------------- */
@@ -149,34 +151,14 @@ function applyPrivacy() {
   } catch (e) { /* ignore */ }
 }
 
-/* ---------------- badge ---------------- */
-function badgeTextFor(st) {
-  if (!st.settings.badge) return '';
-  if (!st.applied) return '';
-  if (st.mode === 'direct') return 'OFF';
-  if (st.mode === 'system') return 'SYS';
-  if (downFlag && st.mode === 'profile' && st.settings.killSwitch) return 'DOWN';
-  if (st.mode === 'auto') return 'AUTO';
-  var p = findProfile(st, st.currentProfileId);
-  if (!p) return '';
-  var latin = String(p.name).replace(/[^A-Za-z0-9]/g, '');
-  if (latin) return latin.slice(0, 3).toUpperCase();
-  return String(p.name).trim().slice(0, 2);
-}
-
-function badgeColorFor(st) {
-  if (downFlag && st.mode === 'profile' && st.settings.killSwitch) return '#DC2626';
-  if (st.mode === 'auto') return themeById(st.settings.themeId).colors[0];
-  var p = findProfile(st, st.currentProfileId);
-  if (p) return gradById(p.color).colors[0];
-  return '#8A8F9E';
-}
-
-function applyBadge() {
-  if (!state) return;
+/* ---------------- toolbar icon ----------------
+   v2.5: the icon is IDENTICAL in every mode and carries no text — the user
+   asked for exactly that. We only clear a badge that v2.4 may have left. */
+function clearBadgeOnce() {
+  if (badgeCleared) return;
+  badgeCleared = true;
   try {
-    badgeApi.setBadgeText({ text: badgeTextFor(state) });
-    if (state.settings.badge && state.applied) badgeApi.setBadgeBackgroundColor({ color: badgeColorFor(state) });
+    badgeApi.setBadgeText({ text: '' });
   } catch (e) { /* ignore */ }
 }
 
@@ -214,8 +196,8 @@ function doSwitch(mode, profileId, silent) {
   return Store.switchMode(state, { mode: mode, profileId: profileId }).then(function (r) {
     state = r.state;
     applyProxy();
-    applyBadge();
     rebuildMenus();
+    refreshTzMask();
     broadcast();
     if (!silent && state.settings.notifications) notifySwitch();
     return state;
@@ -241,7 +223,7 @@ function broadcast() {
 }
 
 /* small state mutations sent by the popup (quick per-site exceptions, toggles) */
-var SETTING_WHITELIST = ['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'badge'];
+var SETTING_WHITELIST = ['iranDirect', 'webRtcShield', 'killSwitch', 'autoUpdate', 'notifications', 'tzMask'];
 
 function applyStateMutator(st, m) {
   if (!st || !m || typeof m !== 'object') return { error: 'bad-mutator' };
@@ -309,23 +291,106 @@ function testLatency() {
   });
 }
 
-/* Exit-IP check (Cloudflare trace) — shows which IP/country the world sees */
-function ipCheck() {
-  return fetchWithTimeout(IP_CHECK_URL, 7000).then(function (r) {
-    if (!r || r.status !== 200) return { ok: false };
-    return r.text().then(function (txt) {
-      var mIp = txt.match(/^ip=(.+)$/m);
-      var mLoc = txt.match(/^loc=(.+)$/m);
-      var mColo = txt.match(/^colo=(.+)$/m);
-      if (!mIp) return { ok: false };
-      return {
-        ok: true,
-        ip: mIp[1].trim(),
-        loc: mLoc ? mLoc[1].trim() : '',
-        colo: mColo ? mColo[1].trim() : '',
-      };
-    });
-  }).catch(function () { return { ok: false }; });
+/* ---------------- exit-IP / geo intelligence ----------------
+   ipwho.is gives IP + country + city + ISP + timezone (what the popup's
+   security center and the timezone mask need). Cloudflare trace is the
+   no-frills fallback (IP + country only). Result is cached 5 minutes. */
+function getStorageGeo() {
+  return new Promise(function (resolve) {
+    try {
+      chrome.storage.local.get([PFM.KEY_GEO], function (res) {
+        if (chrome.runtime.lastError) return resolve(null);
+        resolve(res && res[PFM.KEY_GEO]);
+      });
+    } catch (e) { resolve(null); }
+  });
+}
+
+function setStorageGeo(geo) {
+  return new Promise(function (resolve) {
+    try {
+      chrome.storage.local.set({ [PFM.KEY_GEO]: geo }, function () { chrome.runtime.lastError; resolve(); });
+    } catch (e) { resolve(); }
+  });
+}
+
+function geoFromWhoIs(j) {
+  return {
+    ok: true,
+    ip: j.ip,
+    cc: j.country_code || '',
+    country: j.country || '',
+    city: j.city || '',
+    isp: (j.connection && (j.connection.isp || j.connection.org)) || '',
+    tz: (j.timezone && j.timezone.id) || '',
+    at: Date.now(),
+  };
+}
+
+function geoFromTrace(txt) {
+  var mIp = txt.match(/^ip=(.+)$/m);
+  if (!mIp) return null;
+  var mLoc = txt.match(/^loc=(.+)$/m);
+  return {
+    ok: true, ip: mIp[1].trim(), cc: mLoc ? mLoc[1].trim() : '',
+    country: '', city: '', isp: '', tz: '', at: Date.now(),
+  };
+}
+
+function geoCheck(force) {
+  return getStorageGeo().then(function (prev) {
+    var fresh = prev && prev.ok && prev.at && (Date.now() - prev.at < 5 * 60 * 1000);
+    if (!force && fresh) return prev;
+    return fetchWithTimeout(GEO_API, 8000)
+      .then(function (r) {
+        if (!r || r.status !== 200) return { ok: false };
+        return r.json().then(function (j) {
+          if (!j || j.success === false || !j.ip) return { ok: false };
+          var geo = geoFromWhoIs(j);
+          return setStorageGeo(geo).then(function () { updateTzMask(geo); return geo; });
+        });
+      })
+      .catch(function () { return { ok: false }; })
+      .then(function (res) {
+        if (res && res.ok) return res;
+        /* fallback: Cloudflare trace */
+        return fetchWithTimeout(IP_CHECK_URL, 7000)
+          .then(function (r) { return (r && r.status === 200) ? r.text() : ''; })
+          .then(function (txt) {
+            var geo = txt ? geoFromTrace(txt) : null;
+            if (!geo) return { ok: false };
+            return setStorageGeo(geo).then(function () { updateTzMask(geo); return geo; });
+          })
+          .catch(function () { return { ok: false }; });
+      });
+  });
+}
+
+/* ---------------- timezone mask (anti-detection) ----------------
+   When a proxied mode is on, tzMask is enabled and the exit IP's timezone
+   differs from the browser's, we publish it for the content script. */
+function browserTz() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+}
+
+function setTzMask(payload) {
+  try {
+    if (payload) chrome.storage.local.set({ [PFM.KEY_TZ]: payload }, function () { chrome.runtime.lastError; });
+    else chrome.storage.local.remove(PFM.KEY_TZ, function () { chrome.runtime.lastError; });
+  } catch (e) { /* ignore */ }
+}
+
+function updateTzMask(geo) {
+  var want = null;
+  if (state && state.applied && (state.mode === 'profile' || state.mode === 'auto') &&
+      state.settings.tzMask && geo && geo.ok && geo.tz && geo.tz !== browserTz()) {
+    want = { tz: geo.tz };
+  }
+  setTzMask(want);
+}
+
+function refreshTzMask() {
+  getStorageGeo().then(function (geo) { updateTzMask(geo); });
 }
 
 /* ---------------- kill switch watchdog ----------------
@@ -457,8 +522,10 @@ function checkForUpdate(manual) {
 function ensureAlarms() {
   try {
     if (!chrome.alarms || !chrome.alarms.create) return;
-    chrome.alarms.create('pfm-update', { delayInMinutes: 30, periodInMinutes: 720 });
+    chrome.alarms.create('pfm-update', { delayInMinutes: 30, periodInMinutes: 360 });
     chrome.alarms.create('pfm-watch', { delayInMinutes: 2, periodInMinutes: 2 });
+    /* keep the timezone mask fresh while proxying (only fetches when needed) */
+    chrome.alarms.create('pfm-geo', { delayInMinutes: 10, periodInMinutes: 30 });
   } catch (e) { /* ignore */ }
 }
 
@@ -469,6 +536,11 @@ function onAlarm(name) {
       if (state && state.settings.autoUpdate) checkForUpdate(false);
     } else if (name === 'pfm-watch') {
       watchdogCheck();
+    } else if (name === 'pfm-geo') {
+      /* silent refresh only while a proxied mode + tz mask are active */
+      if (state && state.applied && (state.mode === 'profile' || state.mode === 'auto') && state.settings.tzMask) {
+        geoCheck(false);
+      }
     }
   });
 }
@@ -509,7 +581,9 @@ chrome.runtime.onStartup.addListener(function () {
   purgeLegacyVpnData();
   reloadState().then(function (st) {
     applyAll();
-    if (st.settings.autoUpdate) checkForUpdate(false);
+    /* v2.5: the user asked for a check on EVERY browser start — force it,
+       bypassing the 6-hour cache */
+    if (st.settings.autoUpdate) checkForUpdate(true);
   });
 });
 
@@ -546,7 +620,9 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       case 'test-latency':
         return testLatency();
       case 'ip-check':
-        return ipCheck();
+        return ensure.then(function () { return geoCheck(true); });
+      case 'get-geo':
+        return getStorageGeo().then(function (geo) { return { ok: true, geo: geo || null }; });
       case 'get-update':
         return getStorageUpdate().then(function (info) { return { ok: true, update: info, current: PFM.VERSION }; });
       case 'check-update':

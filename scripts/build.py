@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""ProxyFaMega v2.3 — build packages:
+"""ProxyFaMega v2.5 — build packages:
 
     dist/ProxyFaMega-v<version>-chrome.zip    MV3, load unpacked (Chrome / Brave ...)
     dist/ProxyFaMega-v<version>-edge.zip       MV3, load unpacked (Edge)
     dist/ProxyFaMega-v<version>-firefox.zip    MV2, unzip then load via about:debugging
-    dist/ProxyFaMega-v<version>-firefox.xpi    MV2, load the file directly via about:debugging
+    dist/ProxyFaMega-v<version>-firefox.xpi    MV2, the file itself loads via about:debugging / about:addons
     dist/ProxyFaMega-v<version>-all.zip        everything: Extention/{chrome,edge,firefox} + Source/
 
 Per-browser zips contain ONE top folder (ProxyFaMega-<browser>/) so they
@@ -20,7 +20,7 @@ SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
 VERSION = json.load(open(os.path.join(SRC, "manifests", "chrome.json")))["version"]
 
-SHARED = ["common", "popup", "options", "assets", "_locales"]
+SHARED = ["common", "popup", "options", "content", "assets", "_locales"]
 TARGETS = {
     "chrome": {"manifest": "chrome.json", "background": "chromium.js"},
     "edge": {"manifest": "chrome.json", "background": "chromium.js"},

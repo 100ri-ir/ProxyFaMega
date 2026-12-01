@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ProxyFaMega",
   "short_name": "ProxyFaMega",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "default_locale": "fa",
   "description": "__MSG_extDescription__",
   "homepage_url": "https://100ri.ir",
@@ -47,8 +47,17 @@
     "https://www.gstatic.com/*",
     "https://cp.cloudflare.com/*",
     "https://www.cloudflare.com/*",
+    "https://ipwho.is/*",
     "https://api.github.com/*",
     "https://github.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content/tzmask.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
   ],
   "commands": {
     "cycle-next-profile": {
