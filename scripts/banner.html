@@ -33,8 +33,10 @@
   .txt { min-width: 0; }
   .name { font-size: 88px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.05; }
   .name .accent { color: #7DB2FF; }
-  .tag { font-size: 27px; font-weight: 600; color: #C9D8F5; margin-top: 14px; line-height: 1.7; }
-  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 38px; max-width: 760px; }
+  .tag { font-size: 27px; font-weight: 600; color: #C9D8F5; margin-top: 14px; line-height: 1.45; white-space: nowrap; }
+  .tag.sub { margin-top: 8px; font-size: 23px; font-weight: 700; color: #7DB2FF; letter-spacing: 0.2px; }
+  .tag.sub .sep { color: #5E86C9; margin: 0 7px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; max-width: 760px; }
   .chip {
     display: inline-flex; align-items: center; gap: 9px;
     padding: 10px 18px; border-radius: 999px;
@@ -42,17 +44,18 @@
     font-size: 19.5px; font-weight: 600; color: #EAF1FF;
   }
   .chip svg { width: 17px; height: 17px; fill: #7DB2FF; flex: none; }
-  .foot { position: absolute; bottom: 34px; inset-inline-start: 88px; display: flex; align-items: center; gap: 18px; font-size: 18px; font-weight: 600; color: #93A8D4; }
+  .foot { position: absolute; bottom: 34px; inset-inline-start: 88px; display: flex; align-items: center; gap: 18px; font-size: 18px; font-weight: 600; color: #A9BBE4; }
   .foot b { color: #EAF1FF; font-weight: 700; }
-  .dot { width: 5px; height: 5px; border-radius: 50%; background: #4B6398; }
-  .site { position: absolute; bottom: 34px; inset-inline-end: 88px; font-size: 18px; font-weight: 700; color: #93A8D4; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: #5E7BB5; }
+  .site { position: absolute; bottom: 34px; inset-inline-end: 88px; font-size: 18px; font-weight: 700; color: #A9BBE4; }
 </style>
 </head>
 <body>
   <div class="wrap">
     <div class="txt">
       <div class="name">Proxy<span class="accent">FaMega</span></div>
-      <div class="tag">مدیریت حرفه‌ای پروفایل‌های پروکسی مرورگر — فارسی‌محور، امن و متن‌باز</div>
+      <div class="tag">مدیریت حرفه‌ای پروفایل‌های پروکسی مرورگر</div>
+      <div class="tag sub">فارسی‌محور<span class="sep">·</span>امن<span class="sep">·</span>متن‌باز</div>
       <div class="chips" id="chips"></div>
     </div>
     <div class="brand-icon wob"><img src="../src/assets/icons/icon512.png" alt="ProxyFaMega"></div>
